@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -165,5 +166,50 @@ func TestTheEditorSaysStoredArgumentsThatNoLongerValidateDoNotRun(t *testing.T) 
 	}
 	if resp.Args.OutputArgs != "-af loudnorm=I=-16" {
 		t.Errorf("the stored text was hidden: %q", resp.Args.OutputArgs)
+	}
+}
+
+// Input arguments stored with -thread_queue_size, before the input side
+// refused it, start without that pair and with everything else (the engine's
+// expertArgv). The editor shows that same command and names what it left out,
+// rather than calling the whole row unrunnable. The command is compared with the
+// same destination storing only the rest, so it is the command that runs.
+//
+// Mutation: make parseStoredExpert skip ffmpeg.DropOutputOnly. Observed to
+// fail: the warning says the saved arguments no longer validate, and no
+// command is shown.
+func TestTheEditorShowsAStoredInputSideThreadQueueSizeDroppedAndTheRestRunning(t *testing.T) {
+	h, store, sign := renditionServer(t, defaultTools())
+	dest := createDestination(t, h, sign, destinationBody("stored-tqs", false, nil))
+	get := func(in string) expertResponse {
+		t.Helper()
+		row, err := store.GetDestination(dest.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		row.ExtraInputArgs = in
+		if _, err := store.UpdateDestination(row); err != nil {
+			t.Fatalf("storing pre-upgrade expert args: %v", err)
+		}
+		var resp expertResponse
+		decodeInto(t, send(t, h, sign, http.MethodGet, "/api/v1/destinations/"+itoa(dest.ID)+"/expert", nil, http.StatusOK), &resp)
+		return resp
+	}
+
+	stored := get("-analyzeduration 1000000 -thread_queue_size 1024")
+	rest := get("-analyzeduration 1000000")
+
+	if !strings.Contains(stored.Warning, "starts without -thread_queue_size 1024") ||
+		!strings.Contains(stored.Warning, "The rest of the saved arguments apply") {
+		t.Errorf("warning %q does not name the dropped pair and say the rest runs", stored.Warning)
+	}
+	if rest.Warning != "" {
+		t.Errorf("the same row without the option warns: %q", rest.Warning)
+	}
+	if len(stored.Command.Argv) == 0 || !slices.Equal(stored.Command.Argv, rest.Command.Argv) {
+		t.Errorf("shown command\n  %q\nis not the one that runs\n  %q", stored.Command.Argv, rest.Command.Argv)
+	}
+	if stored.Args.InputArgs != "-analyzeduration 1000000 -thread_queue_size 1024" {
+		t.Errorf("the stored text was hidden: %q", stored.Args.InputArgs)
 	}
 }

@@ -8,7 +8,15 @@ its first tagged release.
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- A destination whose saved expert input arguments include `-thread_queue_size`
+  now starts on FFmpeg 9.1. The option did nothing before the input on any
+  supported FFmpeg, and 9.1 refuses it there, so the destination failed to
+  start. It is now left out at start, the rest of the input arguments still
+  apply, and the log and the expert editor both say what was left out. Saving
+  it in the input arguments is refused, with a pointer to the output arguments,
+  where it is still accepted.
 
 ## [0.18.3] — 2026-11-28
 

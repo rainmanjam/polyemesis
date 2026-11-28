@@ -99,17 +99,10 @@ func hasPair(argv []string, flag, val string) bool {
 	return false
 }
 
-// outputOnly are options FFmpeg refuses before an -i. Each was once accepted
-// there, so a golden file written before the change could carry one unnoticed.
-var outputOnly = []string{
-	// FFmpeg 9.1 (8d8c3fd81383): "cannot be applied to input url", exit 234.
-	// A no-op on the input side since 7.0, so dropping it changes nothing on
-	// the versions polyemesis supports.
-	"-thread_queue_size",
-}
-
-// RejectInputSideOutputOnly fails if argv puts an outputOnly option before any
-// input's -i, which is where FFmpeg reads it as an input option.
+// RejectInputSideOutputOnly fails if argv puts an option FFmpeg refuses before
+// an -i (ffmpeg.IsOutputOnly) ahead of any input's -i, which is where FFmpeg
+// reads it as an input option. Each was once accepted there, so a golden file
+// written before the change could carry one unnoticed.
 func RejectInputSideOutputOnly(t testing.TB, name string, argv []string) {
 	t.Helper()
 	last := -1
@@ -119,7 +112,7 @@ func RejectInputSideOutputOnly(t testing.TB, name string, argv []string) {
 		}
 	}
 	for i := 0; i < last; i++ {
-		if slices.Contains(outputOnly, argv[i]) {
+		if ffmpeg.IsOutputOnly(argv[i]) {
 			t.Errorf("%s gives %s as an input option (before an -i), which FFmpeg 9.1 refuses: %q", name, argv[i], argv)
 		}
 	}
