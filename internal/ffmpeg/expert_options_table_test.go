@@ -73,9 +73,21 @@ func TestNoAllowedOptionIsDescribedAsAFile(t *testing.T) {
 	}
 	fileish := regexp.MustCompile(`(?i)(^|[^A-Za-z_])(file|files|filename|filenames|filepath|path|paths|dir|directory|url|urls|uri|log|logs|dump|dumps|stats|statistics)([^A-Za-z_]|$)`)
 	name := regexp.MustCompile(`^ {0,2}(-[A-Za-z0-9_-]+)`)
+	// Read and judged benign, the generator's REVIEWED_BOOL list: a boolean
+	// cannot name a path, and the file its help means is fixed by the build.
+	// Each passes only while the table still has it as a boolean, so a build
+	// where it took a value would fail here.
+	reviewedBool := map[string]bool{
+		// BtbN's 9.1 libssh: "verify the server host key against the
+		// known_hosts file". Also TLS's "verify the peer certificate".
+		"-verify": true,
+	}
 	for _, line := range strings.Split(string(out), "\n") {
 		m := name.FindStringSubmatch(line)
 		if m == nil || !fileish.MatchString(line) {
+			continue
+		}
+		if reviewedBool[m[1]] && ffmpegBoolOptions[m[1]] && !ffmpegValueOptions[m[1]] {
 			continue
 		}
 		if ffmpegValueOptions[m[1]] || ffmpegBoolOptions[m[1]] {

@@ -116,6 +116,20 @@ for o in $BYNAME; do echo "$o" >>fileish.txt; done
 # -hwaccel_device, the capture-device indexes. All of them, by name.
 cat main.txt value.txt | grep -i 'device' >>fileish.txt || true
 sort -u -o fileish.txt fileish.txt
+# REVIEWED BOOLEANS, the one exception to erring towards refusal: a boolean
+# cannot name a path, and the file its help means is fixed by the build. Each
+# stays allowed only while it IS a boolean here; internal/ffmpeg's
+# TestNoAllowedOptionIsDescribedAsAFile carries the same list and condition.
+#   -verify: BtbN's 9.1 libssh says "verify the server host key against the
+#   known_hosts file"; the same name is TLS's "verify the peer certificate",
+#   which an rtmps destination may set. Reviewed 2026-11-28 at the owner's call.
+REVIEWED_BOOL="-verify"
+for o in $REVIEWED_BOOL; do
+	if grep -q -x -- "$o" bool.txt; then
+		grep -v -x -- "$o" fileish.txt >fileish.tmp || true
+		mv fileish.tmp fileish.txt
+	fi
+done
 
 # NESTED OPTION DICTIONARIES (-format_opts, -fifo_options, -protocol_opts,
 # -hls_segment_options, ...) hand a whole key=value list to another component,
