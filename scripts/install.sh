@@ -659,20 +659,20 @@ FFMPEG_PINNED_PROBE=""
 # internal/testenv/installer_ffmpeg_pin_test.go refuses `latest`, an undated
 # tag, a tag that is not the last day of its month, or a missing hash.
 #
-# The same release carries the 9.0 line (hashes in .github/ffmpeg-pin.env, the one
+# The same release carries the 9.1 line (hashes in .github/ffmpeg-pin.env, the one
 # place they are written down; this script restates only the 8.1 Linux values).
 # Never 9.0.0 or 9.0.1: see FFmpeg commit 9d4ca2122 (a scheduler change that
 # misorders output and ends streams early, reverted in 9.0.2).
-FFMPEG_BTBN_TAG=autobuild-2026-09-30-13-08
+FFMPEG_BTBN_TAG=autobuild-2026-11-28-13-45
 
 ffmpeg_static_asset() {
   # BtbN publishes per-architecture GPL tarballs. Only these two are built. A
-  # dated release names the build by git describe (n8.1.3-9-g29e619e767: the
-  # 8.1.3 tag plus nine release-branch fixes); only the rolling release uses
-  # the n8.1-latest names.
+  # dated release names the build by git describe (n8.1.3-1004-g8524289d26: the
+  # 8.1.3 tag plus 1004 release-branch commits, up to "Update for 8.1.4");
+  # only the rolling release uses the n8.1-latest names.
   case "$ARCH" in
-    amd64) echo "ffmpeg-n8.1.3-9-g29e619e767-linux64-gpl-8.1.tar.xz" ;;
-    arm64) echo "ffmpeg-n8.1.3-9-g29e619e767-linuxarm64-gpl-8.1.tar.xz" ;;
+    amd64) echo "ffmpeg-n8.1.3-1004-g8524289d26-linux64-gpl-8.1.tar.xz" ;;
+    arm64) echo "ffmpeg-n8.1.3-1004-g8524289d26-linuxarm64-gpl-8.1.tar.xz" ;;
     *)     echo "" ;;
   esac
 }
@@ -682,8 +682,8 @@ ffmpeg_static_asset() {
 # digest for that release.
 ffmpeg_static_sha256() {
   case "$ARCH" in
-    amd64) echo "97ce978979194b5cf7e06a5e68020dbdaa7a4f3294c5452b6a1bc347100dbb79" ;;
-    arm64) echo "10523d1e0be6b3ce62a9708cc50815c4b5eb5f36ae147fbe2afeecda6f2d6845" ;;
+    amd64) echo "5c97758c6de152d80615d47410c8d785f0a0e4f7b7bca8b994d71e471cd14666" ;;
+    arm64) echo "3a02c35b62cb257257b2cdf573d3d8da66859fa7fde35ca523cfbcc946bb24d9" ;;
     *)     echo "" ;;
   esac
 }
