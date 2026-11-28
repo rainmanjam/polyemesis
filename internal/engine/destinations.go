@@ -972,6 +972,24 @@ func expertArgv(log *slog.Logger, row *db.Destination, raw, field string) []stri
 			return nil
 		}
 	}
+	// An option FFmpeg refuses before an -i (ffmpeg.IsOutputOnly) is the one
+	// case dropped ALONE rather than with everything stored: it did nothing on
+	// the input side on any FFmpeg this supports, and FFmpeg 9.1 refuses it there
+	// (exit 234), so the rest of what the operator wrote still runs. The console
+	// suggested -thread_queue_size in this field until #1137; the API refuses it
+	// here now, and the editor shows the same drop (handleGetExpert).
+	//
+	// BEFORE the file walk, so the walk judges exactly the argv FFmpeg is given:
+	// the dropped pair never reaches it, and a value-less trailing one would
+	// otherwise make the walk refuse the whole field.
+	if field == "input" {
+		kept, dropped := ffmpeg.DropOutputOnly(argv)
+		if len(dropped) > 0 && log != nil {
+			log.Warn("dropping expert input arguments FFmpeg refuses before an input",
+				"dest", row.Name, "dropped", strings.Join(dropped, " "))
+		}
+		argv = kept
+	}
 	// The same for everything else that opens a file on this box (poka-yoke
 	// audit 2026-11-04): -progress, a second positional output, movie=, an
 	// option the table cannot classify. The API refuses these now; a row saved

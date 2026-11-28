@@ -201,6 +201,20 @@ func TestCheckExpertArgsSeparatesRefusalsFromAcknowledgeableOverrides(t *testing
 			in:      []string{"-map", "0:a:0"},
 			wantErr: "belongs on the output side",
 		},
+		{
+			// FFmpeg 9.1 refuses it before an -i (exit 234); it did nothing
+			// there since 7.0. The console suggested it in this field until
+			// #1137. Mutation: drop the IsOutputOnly check in
+			// refuseExpertInputFlags; observed to fail here.
+			name:    "an option FFmpeg refuses before the input is refused on the input side",
+			in:      []string{"-thread_queue_size", "1024"},
+			wantErr: "put it in the output arguments",
+		},
+		{
+			// Where that refusal sends the operator has to be open.
+			name: "and accepted on the output side, where the refusal sends it",
+			out:  []string{"-thread_queue_size", "64"},
+		},
 	}
 
 	for _, tt := range tests {

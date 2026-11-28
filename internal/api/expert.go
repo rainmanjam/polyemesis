@@ -311,9 +311,26 @@ func refuseExpertInputFlags(in []string) error {
 			return fmt.Errorf("input args: %s belongs on the output side, where the routing "+
 				"graph is. Put it in the output arguments if you really mean it", a)
 		}
+		if ffmpeg.IsOutputOnly(a) {
+			return fmt.Errorf(outputOnlyInputRefusal, a)
+		}
 	}
 	return nil
 }
+
+// outputOnlyInputRefusal is the answer to an option FFmpeg refuses before an
+// -i. A row stored before this refusal keeps the option; the engine drops it at
+// spawn and the editor says so (storedOutputOnlyWarning).
+const outputOnlyInputRefusal = "input args: %s is an output option. Before the input it does " +
+	"nothing, and FFmpeg 9.1 refuses it there, so the destination would not start. Remove it, " +
+	"or put it in the output arguments"
+
+// storedOutputOnlyWarning is what the editor says about a stored row the engine
+// starts without the options outputOnlyInputRefusal now refuses.
+const storedOutputOnlyWarning = "this destination starts without %s from its input arguments: " +
+	"it is an output option, which does nothing before the input and which FFmpeg 9.1 refuses " +
+	"there. Remove it from the input arguments, or put it in the output arguments. The rest of " +
+	"the saved arguments apply"
 
 // videoPromise is the sentence that says what video guarantee the destination
 // makes right now, for the video-codec guard's reason.
@@ -788,6 +805,23 @@ func parseExpertRequest(req expertRequest, row *db.Destination) (in, out []strin
 	return in, out, guards, err
 }
 
+// parseStoredExpert is parseExpertRequest for what a row already carries, with
+// the one repair the engine makes at spawn (expertArgv): the input-side options
+// FFmpeg refuses before an -i are taken out, and returned as dropped, before the
+// rest is checked. Without it the editor would call the whole stored row
+// unrunnable while the engine runs everything but that option.
+func parseStoredExpert(saved expertArgs, row *db.Destination) (in, out []string, guards []expertGuard, dropped []string, err error) {
+	if in, err = splitExpertArgs(saved.InputArgs, "input args"); err != nil {
+		return nil, nil, nil, nil, err
+	}
+	if out, err = splitExpertArgs(saved.OutputArgs, "output args"); err != nil {
+		return nil, nil, nil, nil, err
+	}
+	in, dropped = ffmpeg.DropOutputOnly(in)
+	guards, err = checkExpertArgs(in, out, row)
+	return in, out, guards, dropped, err
+}
+
 // handleGetExpert reports the current arguments and the command they produce.
 func (s *Server) handleGetExpert(w http.ResponseWriter, r *http.Request) {
 	// THIS RESPONSE CONTAINS THE STREAM KEY, AND IT DIVERGES BY PRINCIPAL.
@@ -811,11 +845,7 @@ func (s *Server) handleGetExpert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	saved := expertArgsOf(row)
-	in, out, guards, err := parseExpertRequest(expertRequest{
-		InputArgs:   saved.InputArgs,
-		OutputArgs:  saved.OutputArgs,
-		AckReencode: saved.AckReencode,
-	}, row)
+	in, out, guards, dropped, err := parseStoredExpert(saved, row)
 	if err != nil {
 		// Saved arguments that no longer validate are still shown. The rules
 		// can tighten between releases, and hiding what is stored would leave
@@ -851,6 +881,9 @@ func (s *Server) handleGetExpert(w http.ResponseWriter, r *http.Request) {
 		Guards:        guards,
 		Passthrough:   row.RenditionID == nil,
 		Applied:       true,
+	}
+	if len(dropped) > 0 {
+		resp.Warning = fmt.Sprintf(storedOutputOnlyWarning, strings.Join(dropped, " "))
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

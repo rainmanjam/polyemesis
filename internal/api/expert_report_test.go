@@ -54,7 +54,9 @@ func TestExpertModeRefusesTheReportFlag(t *testing.T) {
 func TestExpertModeStillAcceptsOrdinaryArguments(t *testing.T) {
 	row := &db.Destination{Name: "main"}
 	if _, err := checkExpertArgs(
-		[]string{"-thread_queue_size", "1024"},
+		// Not -thread_queue_size, which this used until FFmpeg 9.1 made it an
+		// error before an -i; the input side refuses it now (expert_test.go).
+		[]string{"-analyzeduration", "1000000"},
 		[]string{"-b:v", "6000k", "-preset", "veryfast"},
 		row,
 	); err != nil {
