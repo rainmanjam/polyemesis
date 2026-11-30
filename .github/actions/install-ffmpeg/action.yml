@@ -17,7 +17,7 @@ name: install FFmpeg (pinned build)
 description: Download, sha256-verify, cache and install the BtbN FFmpeg build pinned in .github/ffmpeg-pin.env.
 inputs:
   series:
-    description: FFmpeg line to install, a key prefix in ffmpeg-pin.env (8.1 or 9.0).
+    description: FFmpeg line to install, a key prefix in ffmpeg-pin.env (8.1 or 9.1).
     default: "8.1"
   save:
     description: "'true' saves the cache on refs/heads/main after a miss; 'false' only restores."

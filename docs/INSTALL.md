@@ -675,13 +675,15 @@ pinned static build (below) is the quick way past that on any of them.
 | Alpine 3.20 / 3.21 / 3.22 | **6.1.1 / 6.1.2 / 6.1.2** | **refuses to start** |
 | Ubuntu 26.04 LTS | 8.0.1 | works |
 | Alpine 3.23 / 3.24 | 8.0.1 / 8.1.3 | works — 8.1.3 is what the shipped image pins; CI runs the latest 8.x |
-| Alpine edge, Debian sid, Arch, Homebrew | 9.0.2 | works — CI runs the latest 9.x; avoid 9.0.0 and 9.0.1 (below) |
+| Homebrew | 9.1 | works — CI runs the latest 9.x (9.1) |
+| Alpine edge, Debian sid, Arch | 9.0.2 | works; avoid 9.0.0 and 9.0.1 (below) |
 | RHEL / Rocky / AlmaLinux | not in the base repositories at all | see below |
 | Fedora, Arch, openSUSE | not checked | verify for your release |
 
 Checked against the distro package indexes on 2026-07-26 (`packages.ubuntu.com`,
 `packages.debian.org`, `pkgs.alpinelinux.org`); the Ubuntu 26.04 row with
-`apt-cache policy ffmpeg` in `ubuntu:26.04` on 2026-10-31. Versions move; if your release
+`apt-cache policy ffmpeg` in `ubuntu:26.04` on 2026-10-31; the Homebrew row with
+`brew info ffmpeg` on 2026-11-30. Versions move; if your release
 is not in this table, or you are reading this much later, run
 `apt-cache policy ffmpeg` (or your equivalent) and check the number yourself
 rather than trusting the row.
@@ -693,10 +695,11 @@ build, by sha256, on Linux and Windows. The `ffmpeg-compat` workflow runs the
 FFmpeg-using packages against the latest 8.x and the latest 9.x release. Nothing
 older is tested, which is why nothing older is accepted.
 
-**9.0.2 works; 9.0.0 and 9.0.1 do not belong in production.** Every package
-that runs FFmpeg passes on 9.0.2 (measured 2026-10-29, Linux and macOS), and the
-`ffmpeg-compat` workflow re-checks it, beside the latest 8.x, on every change
-to those packages. 9.0 and 9.0.1 shipped a scheduler change that can misorder
+**9.0.2 and 9.1 work; 9.0.0 and 9.0.1 do not belong in production.** Every
+package that runs FFmpeg passes on 9.0.2 (measured 2026-10-29, Linux and macOS)
+and on 9.1 (BtbN's n9.1 build, in CI from 2026-11-28), and the `ffmpeg-compat`
+workflow re-checks the latest 9.x, beside the latest 8.x, on every change to
+those packages. 9.0 and 9.0.1 shipped a scheduler change that can misorder
 output, end streams early and use extreme memory. FFmpeg reverted it in 9.0.2
 ([9d4ca2122](https://github.com/FFmpeg/FFmpeg/commit/9d4ca2122)), and
 polyemesis prints a startup warning when it finds either release. The Docker
@@ -718,13 +721,13 @@ include libsrt:
 
 ```bash
 # The pinned tag, asset names and hashes live in one file of plain KEY=value
-# lines; load it. For arm64 use FFMPEG_9_0_LINUX_ARM64_* in place of ..._AMD64_*.
+# lines; load it. For arm64 use FFMPEG_9_1_LINUX_ARM64_* in place of ..._AMD64_*.
 curl -fsSL -o ffmpeg-pin.env \
   https://raw.githubusercontent.com/rainmanjam/polyemesis/main/.github/ffmpeg-pin.env
 . ./ffmpeg-pin.env
 curl -fsSL -o ffmpeg.tar.xz \
-  "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_BTBN_TAG/$FFMPEG_9_0_LINUX_AMD64_ASSET"
-echo "$FFMPEG_9_0_LINUX_AMD64_SHA256  ffmpeg.tar.xz" | sha256sum -c -
+  "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_BTBN_TAG/$FFMPEG_9_1_LINUX_AMD64_ASSET"
+echo "$FFMPEG_9_1_LINUX_AMD64_SHA256  ffmpeg.tar.xz" | sha256sum -c -
 tar xf ffmpeg.tar.xz
 sudo install -m755 ffmpeg-*/bin/ffmpeg ffmpeg-*/bin/ffprobe /usr/local/bin/
 

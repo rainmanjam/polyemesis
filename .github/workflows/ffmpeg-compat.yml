@@ -7,7 +7,7 @@ name: ffmpeg compat (latest 8.x and 9.x)
 #
 #   - 8.x is what the Docker image ships (Dockerfile, FFMPEG_VERSION=8.1.3-r0)
 #     and what the installer's pinned static build is;
-#   - 9.x is what Homebrew, Arch, Debian sid and BtbN's n9.0 builds hand to a
+#   - 9.x is what Homebrew, Arch, Debian sid and BtbN's n9.1 builds hand to a
 #     binary-mode install today, and what the image moves to once a stable
 #     Alpine packages it.
 #
@@ -79,10 +79,10 @@ jobs:
           # EACH LEG IS ONE DATED BUILD, BY HASH, named in .github/ffmpeg-pin.env
           # (its tag, asset and sha256, with the month-end rule and the bump
           # steps). The action reads the leg's `line` as the pin file's series.
-          # The 8.1 build is the one ci.yml and scripts/install.sh run; 9.0 is
+          # The 8.1 build is the one ci.yml and scripts/install.sh run; 9.1 is
           # only here, to catch the next major before the image moves to it.
           - line: "8.1"
-          - line: "9.0"
+          - line: "9.1"
     env:
       # A missing ffmpeg/ffprobe is a failure here, never a skip.
       POLYEMESIS_REQUIRE_FFMPEG: "1"
