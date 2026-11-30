@@ -663,27 +663,27 @@ FFMPEG_PINNED_PROBE=""
 # place they are written down; this script restates only the 8.1 Linux values).
 # Never 9.0.0 or 9.0.1: see FFmpeg commit 9d4ca2122 (a scheduler change that
 # misorders output and ends streams early, reverted in 9.0.2).
-FFMPEG_BTBN_TAG=autobuild-2026-11-28-13-45
+FFMPEG_BTBN_TAG=autobuild-2026-11-30-12-45
 
 ffmpeg_static_asset() {
   # BtbN publishes per-architecture GPL tarballs. Only these two are built. A
-  # dated release names the build by git describe (n8.1.3-1004-g8524289d26: the
-  # 8.1.3 tag plus 1004 release-branch commits, up to "Update for 8.1.4");
+  # dated release names the build by git describe (n8.1.3-1018-g945159fc5b: the
+  # 8.1.3 tag plus 1018 release-branch commits, past "Update for 8.1.4", which
+  # FFmpeg has not tagged yet);
   # only the rolling release uses the n8.1-latest names.
   case "$ARCH" in
-    amd64) echo "ffmpeg-n8.1.3-1004-g8524289d26-linux64-gpl-8.1.tar.xz" ;;
-    arm64) echo "ffmpeg-n8.1.3-1004-g8524289d26-linuxarm64-gpl-8.1.tar.xz" ;;
+    amd64) echo "ffmpeg-n8.1.3-1018-g945159fc5b-linux64-gpl-8.1.tar.xz" ;;
+    arm64) echo "ffmpeg-n8.1.3-1018-g945159fc5b-linuxarm64-gpl-8.1.tar.xz" ;;
     *)     echo "" ;;
   esac
 }
 
 # ffmpeg_static_sha256 is the sha256 of ffmpeg_static_asset in FFMPEG_BTBN_TAG.
-# Checked 2026-10-29 against both BtbN's checksums.sha256 and GitHub's own asset
-# digest for that release.
+# Taken 2026-11-30 from GitHub's asset digest for that release.
 ffmpeg_static_sha256() {
   case "$ARCH" in
-    amd64) echo "5c97758c6de152d80615d47410c8d785f0a0e4f7b7bca8b994d71e471cd14666" ;;
-    arm64) echo "3a02c35b62cb257257b2cdf573d3d8da66859fa7fde35ca523cfbcc946bb24d9" ;;
+    amd64) echo "3bd3f0fbc19de29dc1ab395ca8539cd4f202d6a95be6a7ff7a8e2ddb966f92da" ;;
+    arm64) echo "ecc3b94e08441bbb1d1ed4e1d27c6000d8f8e7069a74661db639b8228fce6fdd" ;;
     *)     echo "" ;;
   esac
 }
