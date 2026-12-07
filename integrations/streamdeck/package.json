@@ -21,12 +21,12 @@
     "@elgato/utils": "0.7.0"
   },
   "devDependencies": {
-    "@elgato/cli": "1.10.5",
-    "@types/node": "24.19.2",
-    "@vitest/coverage-v8": "5.1.1",
+    "@elgato/cli": "1.10.6",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "ejs": "7.0.2",
