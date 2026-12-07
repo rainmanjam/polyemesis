@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@elgato/streamdeck": "3.0.6",
-    "@elgato/utils": "0.7.0"
+    "@elgato/utils": "0.7.1"
   },
   "devDependencies": {
     "@elgato/cli": "1.10.5",
