@@ -23,7 +23,7 @@
     "@astrojs/sitemap": "^3.7.4",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
-    "mermaid": "^12.2.0",
+    "mermaid": "^12.4.1",
     "motion": "^14.14.0",
     "tailwindcss": "^4.3.5",
     "three": "0.187.0",
