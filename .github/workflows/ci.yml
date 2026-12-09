@@ -1685,7 +1685,7 @@ jobs:
           echo "::notice title=ui typecheck, lint, build::this check did no work -- every changed path was documentation. See the 'which changes' job."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           # Keep in step with the Dockerfiles' node tag and @types/node major.
@@ -1771,7 +1771,7 @@ jobs:
           echo "::notice title=streamdeck typecheck, test, build::this check did no work -- every changed path was documentation. See the 'which changes' job."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           # Matches the manifest's Nodejs.Version: the plugin runs on Node 24.
@@ -1852,7 +1852,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true' && needs.changes.outputs.deck == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true' && needs.changes.outputs.deck == 'true'
         with:
           node-version: 24
@@ -2086,7 +2086,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version: 24
@@ -2310,7 +2310,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
@@ -2546,7 +2546,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version: 24
