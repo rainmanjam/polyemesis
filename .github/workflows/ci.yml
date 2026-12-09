@@ -1735,7 +1735,8 @@ jobs:
             "https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64"
           echo "160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b  /tmp/osv-scanner" | sha256sum -c -
           chmod +x /tmp/osv-scanner
-          out=$(/tmp/osv-scanner scan source --lockfile ui/package-lock.json 2>&1); rc=$?
+          rc=0
+          out=$(/tmp/osv-scanner scan source --lockfile ui/package-lock.json 2>&1) || rc=$?
           printf '%s\n' "$out"
           # osv-scanner exits 0 on a path it cannot resolve, so a typo would
           # otherwise pass as a clean audit. The count is read back.
