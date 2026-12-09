@@ -2223,12 +2223,27 @@ jobs:
               emit "$ALL" "full set: this PR changes a container suite's own script or a library it sources"
             fi
 
+            # AND SO DOES THE IMAGE THE SUITES BUILD, the same lesson a third
+            # time. acceptance-docker and acceptance-multisource run
+            # `docker build` on the repository's Dockerfile, with .dockerignore
+            # deciding the context, and acceptance-docker reads
+            # docker-compose.yml's stop_grace_period. #1174 moved the image's
+            # FFmpeg pin to 8.1.4-r0 after Alpine 3.24 dropped 8.1.3-r0 and the
+            # scheduled release build of 2026-12-08 failed on it; that PR got
+            # the browser suite only, so no check built the image it changed,
+            # and the pin was proven by a local build alone. A pin that no
+            # longer resolves would have gone green on its own PR and failed on
+            # main. Dockerfile.cuda is a separate image the suites never build.
+            if grep -qE '^(Dockerfile|\.dockerignore|docker-compose\.yml)$' <<<"$CHANGED"; then
+              emit "$ALL" "full set: this PR changes the image the container suites build"
+            fi
+
             if grep -qE '^(ui/|\.github/workflows/ci\.yml$)' <<<"$CHANGED"; then
               emit '["acceptance-browser"]' "browser: this PR touches ui/ or this workflow"
             fi
           fi
 
-          emit '[]' "none: this PR touches neither ui/ nor this workflow nor a container suite's script"
+          emit '[]' "none: this PR touches neither ui/ nor this workflow nor a container suite's script nor the image"
 
   # The suites that need the shipped IMAGE rather than a host binary: SRT ingest
   # (Ubuntu's FFmpeg may lack libsrt, the image never does), the one-port
