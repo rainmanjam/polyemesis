@@ -252,6 +252,24 @@ switch it back on. The older binary's API rejects a request that sends the key
 > you are coming from 0.6.0 or earlier, the 0.7.0 note below — including its
 > **mandatory** remediation — is work you still have to do.
 
+### Upgrading to 0.18.4
+
+**Nothing to do on most hosts.** No default and no setting changes. The schema
+version stays 1, so a 0.18.3 binary opens a 0.18.4 database and going back needs
+no restore. Both run on FFmpeg 8.x, 9.0 and 9.1.
+
+**If a destination's expert input arguments still include `-thread_queue_size`**
+(the 0.18.2 note asked you to remove it), 0.18.4 now does it for you at start:
+the option is left out, the rest of the input arguments still apply, and the
+log and the expert editor say what was left out. Saving it in the input
+arguments is refused; on the output side it is still accepted. Rolling back to
+0.18.3 on FFmpeg 9.1 brings back the old failure for such a destination.
+
+**Docker images:** the default image ships FFmpeg 8.1.4 (was 8.1.3), because
+Alpine 3.24 no longer serves 8.1.3. The CUDA image moves to BtbN's 2026-11-30
+build of the 8.1 branch (`n8.1.3-1018`, was `n8.1.3-9`). The VA-API image is
+unchanged.
+
 ### Upgrading to 0.18.3
 
 **Nothing to do.** No default and no setting changes. The schema version stays

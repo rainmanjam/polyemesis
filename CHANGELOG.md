@@ -8,6 +8,10 @@ its first tagged release.
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.18.4] — 2026-12-10
+
 ### Changed
 
 - **Dependency updates** (#1154, #1156, #1157, #1158, #1162–#1173), with no
@@ -17,8 +21,9 @@ its first tagged release.
   (astro), sitemap, diagrams (mermaid) and build tooling; the Stream Deck
   plugin's SDK and tooling; and the release and Node setup actions in CI.
 - CI's FFmpeg compatibility workflow tests FFmpeg 9.1 beside 8.1, on BtbN's
-  2026-11-30 month-end build. The pinned 8.1 build moves to the head of FFmpeg's
-  release/8.1 branch.
+  2026-11-30 month-end build. The pinned 8.1 build, which the CUDA image and the
+  installer's FFmpeg download also use, moves to the head of FFmpeg's release/8.1
+  branch (`n8.1.3-1018`).
 
 ### Security
 
