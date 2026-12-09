@@ -133,11 +133,15 @@ LABEL org.opencontainers.image.title="polyemesis" \
 #   3. Confirm the new build still has SRT before shipping it:
 #      docker run --rm <image> ffmpeg -protocols | tr ' ' '\n' | grep -x srt
 #
-# 8.1.3-r0 is what v3.24/community serves for linux/amd64 and linux/arm64
-# (checked 2026-10-29).
+# 8.1.4-r0 is what v3.24/community serves for linux/amd64 and linux/arm64
+# (checked 2026-12-09, after 3.24 dropped 8.1.3-r0 and the scheduled release
+# build of 2026-12-08 failed on it).
 #
-# WHY NOT 9.0.2 HERE YET. No STABLE Alpine branch carries 9.x: 3.24 has 8.1.3,
-# and 9.0.2-r0 exists only in edge. Measured 2026-10-29 rather than assumed:
+# WHY NOT 9.x HERE YET. Alpine 3.25 packages 9.1-r0 (checked 2026-12-09), so
+# the 9.x move is now the FROM line plus this pin; it is taken on its own in
+# the alpine 3.25 pull request (#1161), not folded into a pin fix. The history
+# of why it waited for a stable branch, measured 2026-10-29 when 9.0.2-r0
+# existed only in edge:
 #   - `apk add --repository=.../edge/community ffmpeg=9.0.2-r0` on this base
 #     FAILS: edge's ffmpeg links libx265.so.216, libvpx.so.12 and
 #     libbluray.so.4, which 3.24 does not have.
@@ -147,16 +151,15 @@ LABEL org.opencontainers.image.title="polyemesis" \
 #     and one that changes under the same tag whenever edge moves.
 #   - An alpine:edge base works and keeps VAAPI, but is a rolling distribution
 #     under a release image.
-# So the 9.0.2 move waits for the next stable branch (3.25) to package it, at
-# which point it is the FROM line plus this pin. FFmpeg 9.0.0 and 9.0.1 must not
-# be taken on the way: both carry a scheduler change (reverted in 9.0.2 by
+# So the move waited for a stable branch (3.25) to package 9.x. FFmpeg 9.0.0
+# and 9.0.1 must never be taken: both carry a scheduler change (reverted in 9.0.2 by
 # FFmpeg commit 9d4ca2122) that misorders output and stops streams early. See
 # docs/investigations/ffmpeg-9-upgrade-risk.md.
 #
 # The trailing grep is not decoration: it fails the build rather than shipping
 # an image whose multitrack SRT ingest cannot work. `grep srt` would be no check
 # at all — every build lists `srtp`, which is a different protocol.
-ARG FFMPEG_VERSION=8.1.3-r0
+ARG FFMPEG_VERSION=8.1.4-r0
 # CAPTION FONTS. Burned captions on a vertical short are drawn by libass, which
 # picks fonts through fontconfig: the bundled Inter first (the server points
 # libass at its fonts directory), then any INSTALLED font for a glyph Inter

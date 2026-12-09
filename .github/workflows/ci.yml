@@ -317,8 +317,9 @@ jobs:
       #
       # `latest` served a newer build under the same asset name over time, so
       # this cache used to be what froze CI's FFmpeg. The pin does that now,
-      # and verifiably: 8.1.3 matches the Dockerfile's FFMPEG_VERSION=8.1.3-r0,
-      # and the asset name in the key changes whenever the pin does. The latest
+      # and verifiably: the 8.1 line is the Dockerfile's FFMPEG_VERSION=8.1.4-r0
+      # line (the pinned build is a release/8.1 snapshot; ffmpeg-pin.env names
+      # it), and the asset name in the key changes whenever the pin does. The latest
       # 8.x and 9.x are re-checked by ffmpeg-compat.yml.
       - name: Install FFmpeg
         if: needs.changes.outputs.code == 'true'
@@ -761,8 +762,9 @@ jobs:
       #
       # `latest` served a newer build under the same asset name over time, so
       # this cache used to be what froze CI's FFmpeg. The pin does that now,
-      # and verifiably: 8.1.3 matches the Dockerfile's FFMPEG_VERSION=8.1.3-r0,
-      # and the asset name in the key changes whenever the pin does. The latest
+      # and verifiably: the 8.1 line is the Dockerfile's FFMPEG_VERSION=8.1.4-r0
+      # line (the pinned build is a release/8.1 snapshot; ffmpeg-pin.env names
+      # it), and the asset name in the key changes whenever the pin does. The latest
       # 8.x and 9.x are re-checked by ffmpeg-compat.yml.
       - name: Install FFmpeg (Linux, Windows)
         if: (runner.os == 'Linux' || runner.os == 'Windows') && needs.changes.outputs.code == 'true'
@@ -1683,7 +1685,7 @@ jobs:
           echo "::notice title=ui typecheck, lint, build::this check did no work -- every changed path was documentation. See the 'which changes' job."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           # Keep in step with the Dockerfiles' node tag and @types/node major.
@@ -1733,7 +1735,8 @@ jobs:
             "https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64"
           echo "160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b  /tmp/osv-scanner" | sha256sum -c -
           chmod +x /tmp/osv-scanner
-          out=$(/tmp/osv-scanner scan source --lockfile ui/package-lock.json 2>&1); rc=$?
+          rc=0
+          out=$(/tmp/osv-scanner scan source --lockfile ui/package-lock.json 2>&1) || rc=$?
           printf '%s\n' "$out"
           # osv-scanner exits 0 on a path it cannot resolve, so a typo would
           # otherwise pass as a clean audit. The count is read back.
@@ -1769,7 +1772,7 @@ jobs:
           echo "::notice title=streamdeck typecheck, test, build::this check did no work -- every changed path was documentation. See the 'which changes' job."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.code == 'true'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           # Matches the manifest's Nodejs.Version: the plugin runs on Node 24.
@@ -1850,7 +1853,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true' && needs.changes.outputs.deck == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true' && needs.changes.outputs.deck == 'true'
         with:
           node-version: 24
@@ -2084,7 +2087,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version: 24
@@ -2308,7 +2311,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: ${{ github.ref == 'refs/heads/main' && 'npm' || '' }}
@@ -2544,7 +2547,7 @@ jobs:
       - name: Restore Go cache (read-only off main)
         if: github.ref != 'refs/heads/main' && needs.changes.outputs.code == 'true'
         uses: ./.github/actions/restore-go-cache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: needs.changes.outputs.code == 'true'
         with:
           node-version: 24

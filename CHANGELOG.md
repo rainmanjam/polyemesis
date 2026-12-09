@@ -8,8 +8,32 @@ its first tagged release.
 
 ## [Unreleased]
 
+### Changed
+
+- **Dependency updates** (#1154, #1156, #1157, #1158, #1162–#1173), with no
+  behaviour change intended: the Go modules gortmplib, golang-jwt, the MCP Go
+  SDK, gopsutil, x/crypto and modernc.org/sqlite; the console's router, charts,
+  icons, class merging and build and test tooling; the site's framework
+  (astro), sitemap, diagrams (mermaid) and build tooling; the Stream Deck
+  plugin's SDK and tooling; and the release and Node setup actions in CI.
+- CI's FFmpeg compatibility workflow tests FFmpeg 9.1 beside 8.1, on BtbN's
+  2026-11-30 month-end build. The pinned 8.1 build moves to the head of FFmpeg's
+  release/8.1 branch.
+
+### Security
+
+- The site's dompurify moves to 3.5.1 (GHSA-hrxw-jjj6-2g2j,
+  GHSA-qm7q-q8h9-jg8q), and ws moves to 8.23.1 in the site's build tooling
+  and the Stream Deck plugin (GHSA-37g9-w4hg-h9qr, a memory-exhaustion denial
+  of service).
+
 ### Fixed
 
+- The Docker image builds again. Alpine 3.24 replaced FFmpeg 8.1.3-r0 with
+  8.1.4-r0, so the image's pin no longer resolved and the scheduled release
+  build of 2026-12-08 failed. The image now ships FFmpeg 8.1.4.
+- A failing dependency audit in CI now prints the advisories it found, with
+  their fixed versions, instead of failing with a bare exit code.
 - A destination whose saved expert input arguments include `-thread_queue_size`
   now starts on FFmpeg 9.1. The option did nothing before the input on any
   supported FFmpeg, and 9.1 refuses it there, so the destination failed to

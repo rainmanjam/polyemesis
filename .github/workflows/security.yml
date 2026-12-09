@@ -253,7 +253,8 @@ jobs:
       - name: Audit ${{ matrix.project }}
         run: |
           set -uo pipefail
-          out=$(osv-scanner scan source --lockfile "${{ matrix.project }}/package-lock.json" 2>&1); rc=$?
+          rc=0
+          out=$(osv-scanner scan source --lockfile "${{ matrix.project }}/package-lock.json" 2>&1) || rc=$?
           printf '%s\n' "$out"
           if ! printf '%s' "$out" | grep -qE 'Scanned .*package-lock\.json file and found [0-9]+ packages'; then
             echo "::error title=Nothing was scanned::osv-scanner did not report reading ${{ matrix.project }}/package-lock.json. It exits 0 when the path does not resolve, so this would otherwise pass as a clean audit."
