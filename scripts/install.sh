@@ -668,8 +668,8 @@ FFMPEG_BTBN_TAG=autobuild-2026-11-30-12-45
 ffmpeg_static_asset() {
   # BtbN publishes per-architecture GPL tarballs. Only these two are built. A
   # dated release names the build by git describe (n8.1.3-1018-g945159fc5b: the
-  # 8.1.3 tag plus 1018 release-branch commits, past "Update for 8.1.4", which
-  # FFmpeg has not tagged yet);
+  # 8.1.3 tag plus 1018 release-branch commits, past "Update for 8.1.4"; FFmpeg
+  # tagged n8.1.4 after this build);
   # only the rolling release uses the n8.1-latest names.
   case "$ARCH" in
     amd64) echo "ffmpeg-n8.1.3-1018-g945159fc5b-linux64-gpl-8.1.tar.xz" ;;

@@ -674,7 +674,7 @@ pinned static build (below) is the quick way past that on any of them.
 | Debian 13 (trixie) | **7.1.5** | **refuses to start** |
 | Alpine 3.20 / 3.21 / 3.22 | **6.1.1 / 6.1.2 / 6.1.2** | **refuses to start** |
 | Ubuntu 26.04 LTS | 8.0.1 | works |
-| Alpine 3.23 / 3.24 | 8.0.1 / 8.1.3 | works — 8.1.3 is what the shipped image pins; CI runs the latest 8.x |
+| Alpine 3.23 / 3.24 | 8.0.1 / 8.1.4 | works — 8.1.4 is what the shipped image pins; CI runs the latest 8.x |
 | Homebrew | 9.1 | works — CI runs the latest 9.x (9.1) |
 | Alpine edge, Debian sid, Arch | 9.0.2 | works; avoid 9.0.0 and 9.0.1 (below) |
 | RHEL / Rocky / AlmaLinux | not in the base repositories at all | see below |
@@ -683,14 +683,15 @@ pinned static build (below) is the quick way past that on any of them.
 Checked against the distro package indexes on 2026-07-26 (`packages.ubuntu.com`,
 `packages.debian.org`, `pkgs.alpinelinux.org`); the Ubuntu 26.04 row with
 `apt-cache policy ffmpeg` in `ubuntu:26.04` on 2026-10-31; the Homebrew row with
-`brew info ffmpeg` on 2026-11-30. Versions move; if your release
+`brew info ffmpeg` on 2026-11-30; Alpine 3.24's 8.1.4 with `apk policy ffmpeg` on
+2026-12-09. Versions move; if your release
 is not in this table, or you are reading this much later, run
 `apt-cache policy ffmpeg` (or your equivalent) and check the number yourself
 rather than trusting the row.
 
 **8.x and 9.x are the tested versions, and the only supported ones.** The
-`Dockerfile` pins `FFMPEG_VERSION=8.1.3-r0`, the version Alpine 3.24 serves on
-linux/amd64 and linux/arm64, and the host test suites pin BtbN's dated n8.1.3
+`Dockerfile` pins `FFMPEG_VERSION=8.1.4-r0`, the version Alpine 3.24 serves on
+linux/amd64 and linux/arm64, and the host test suites pin BtbN's dated release/8.1
 build, by sha256, on Linux and Windows. The `ffmpeg-compat` workflow runs the
 FFmpeg-using packages against the latest 8.x and the latest 9.x release. Nothing
 older is tested, which is why nothing older is accepted.
