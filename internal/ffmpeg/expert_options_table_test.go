@@ -73,9 +73,29 @@ func TestNoAllowedOptionIsDescribedAsAFile(t *testing.T) {
 	}
 	fileish := regexp.MustCompile(`(?i)(^|[^A-Za-z_])(file|files|filename|filenames|filepath|path|paths|dir|directory|url|urls|uri|log|logs|dump|dumps|stats|statistics)([^A-Za-z_]|$)`)
 	name := regexp.MustCompile(`^ {0,2}(-[A-Za-z0-9_-]+)`)
+	// Read and judged benign, the generator's REVIEWED_BOOL list: a value of
+	// 0/1/true/false cannot name a path, and the file the help means is fixed
+	// by the build. A line for one of these is excused only if it says
+	// <boolean>, and any line for it that says another type fails below.
+	reviewedBool := map[string]bool{
+		// BtbN's 9.1 libssh: "verify the server host key against the
+		// known_hosts file". Also TLS's "verify the peer certificate".
+		"-verify": true,
+	}
+	boolType := regexp.MustCompile(`^ {0,2}-[A-Za-z0-9_-]+ +<boolean> `)
 	for _, line := range strings.Split(string(out), "\n") {
 		m := name.FindStringSubmatch(line)
-		if m == nil || !fileish.MatchString(line) {
+		if m == nil {
+			continue
+		}
+		if reviewedBool[m[1]] {
+			if !boolType.MatchString(line) {
+				t.Errorf("%s is a reviewed <boolean>, but this build lists it with another type: %s",
+					m[1], strings.TrimSpace(line))
+			}
+			continue
+		}
+		if !fileish.MatchString(line) {
 			continue
 		}
 		if ffmpegValueOptions[m[1]] || ffmpegBoolOptions[m[1]] {

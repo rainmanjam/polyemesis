@@ -659,31 +659,31 @@ FFMPEG_PINNED_PROBE=""
 # internal/testenv/installer_ffmpeg_pin_test.go refuses `latest`, an undated
 # tag, a tag that is not the last day of its month, or a missing hash.
 #
-# The same release carries the 9.0 line (hashes in .github/ffmpeg-pin.env, the one
+# The same release carries the 9.1 line (hashes in .github/ffmpeg-pin.env, the one
 # place they are written down; this script restates only the 8.1 Linux values).
 # Never 9.0.0 or 9.0.1: see FFmpeg commit 9d4ca2122 (a scheduler change that
 # misorders output and ends streams early, reverted in 9.0.2).
-FFMPEG_BTBN_TAG=autobuild-2026-09-30-13-08
+FFMPEG_BTBN_TAG=autobuild-2026-11-30-12-45
 
 ffmpeg_static_asset() {
   # BtbN publishes per-architecture GPL tarballs. Only these two are built. A
-  # dated release names the build by git describe (n8.1.3-9-g29e619e767: the
-  # 8.1.3 tag plus nine release-branch fixes); only the rolling release uses
-  # the n8.1-latest names.
+  # dated release names the build by git describe (n8.1.3-1018-g945159fc5b: the
+  # 8.1.3 tag plus 1018 release-branch commits, past "Update for 8.1.4", which
+  # FFmpeg has not tagged yet);
+  # only the rolling release uses the n8.1-latest names.
   case "$ARCH" in
-    amd64) echo "ffmpeg-n8.1.3-9-g29e619e767-linux64-gpl-8.1.tar.xz" ;;
-    arm64) echo "ffmpeg-n8.1.3-9-g29e619e767-linuxarm64-gpl-8.1.tar.xz" ;;
+    amd64) echo "ffmpeg-n8.1.3-1018-g945159fc5b-linux64-gpl-8.1.tar.xz" ;;
+    arm64) echo "ffmpeg-n8.1.3-1018-g945159fc5b-linuxarm64-gpl-8.1.tar.xz" ;;
     *)     echo "" ;;
   esac
 }
 
 # ffmpeg_static_sha256 is the sha256 of ffmpeg_static_asset in FFMPEG_BTBN_TAG.
-# Checked 2026-10-29 against both BtbN's checksums.sha256 and GitHub's own asset
-# digest for that release.
+# Taken 2026-11-30 from GitHub's asset digest for that release.
 ffmpeg_static_sha256() {
   case "$ARCH" in
-    amd64) echo "97ce978979194b5cf7e06a5e68020dbdaa7a4f3294c5452b6a1bc347100dbb79" ;;
-    arm64) echo "10523d1e0be6b3ce62a9708cc50815c4b5eb5f36ae147fbe2afeecda6f2d6845" ;;
+    amd64) echo "3bd3f0fbc19de29dc1ab395ca8539cd4f202d6a95be6a7ff7a8e2ddb966f92da" ;;
+    arm64) echo "ecc3b94e08441bbb1d1ed4e1d27c6000d8f8e7069a74661db639b8228fce6fdd" ;;
     *)     echo "" ;;
   esac
 }

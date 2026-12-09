@@ -152,7 +152,7 @@ architectural choice, not an omission: see
 
 | Tool | Requirement | Licence | Why |
 |---|---|---|---|
-| **FFmpeg** | 8.0 or later required; CI tests the latest 8.x (8.1.3) and 9.x (9.0.2) (never 9.0.0/9.0.1), **libsrt needed for multitrack** | LGPL-2.1+/GPL-2+ by build | Every ingest, route, encode and recording |
+| **FFmpeg** | 8.0 or later required; CI tests the latest 8.x (the release/8.1 branch past 8.1.3) and 9.x (9.1) (never 9.0.0/9.0.1), **libsrt needed for multitrack** | LGPL-2.1+/GPL-2+ by build | Every ingest, route, encode and recording |
 | **ffprobe** | ships with FFmpeg | same | Stream probing, keyframe indexes, verification |
 | **whisper.cpp** | optional (`whisper`, `whisper-cli`, `whisper-cpp`) | MIT | Transcription. Absent means the feature is off, not broken |
 
@@ -171,7 +171,7 @@ do not reach polyemesis's own MIT-licensed code.
 | Image | Base | FFmpeg | Platforms |
 |---|---|---|---|
 | `Dockerfile` (default) | `alpine:3.24` | pinned `8.1.3-r0` | linux/amd64, linux/arm64 |
-| `Dockerfile.cuda` | `nvidia/cuda:12.6.3-base-ubuntu24.04` | pinned static BtbN `n8.1.3-9-g29e619e767`, by sha256 | linux/amd64 |
+| `Dockerfile.cuda` | `nvidia/cuda:12.6.3-base-ubuntu24.04` | pinned static BtbN `n8.1.3-1018-g945159fc5b`, by sha256 | linux/amd64 |
 | `Dockerfile.vaapi` | `ubuntu:26.04` | pinned `7:8.0.1-3ubuntu2` | linux/amd64 |
 | build stages | `golang:1.27-alpine`, `node:24-alpine` | — | cross-compiled from `$BUILDPLATFORM` |
 
