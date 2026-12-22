@@ -1578,6 +1578,27 @@ func ingestURLKeepingTransport(cur *db.Destination, ingestURL string) string {
 // when it is missing.
 var refreshLocks = newKeyedMutex()
 
+// tokenRefreshTimeout bounds one refresh call. Shutdown can be waiting on one:
+// the lifecycle drain may overrun its own budget by this much, and what it
+// takes comes out of engine.ShutdownBudget, which the engines need to finish
+// recordings. A variable only so a test can shorten it.
+var tokenRefreshTimeout = 10 * time.Second
+
+// refreshContext is the context a platform's refresh endpoint is called with.
+//
+// DETACHED FROM THE CALLER'S CANCELLATION. A platform that rotates refresh
+// tokens spends the old one when the request arrives, so abandoning the call
+// because a browser went away loses the new one and disconnects the account.
+// The result is stored whoever is still listening. A caller that is already
+// cancelled starts nothing.
+func refreshContext(ctx context.Context) (context.Context, context.CancelFunc, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), tokenRefreshTimeout)
+	return rctx, cancel, nil
+}
+
 // keyedMutex hands out one *sync.Mutex per key, reference-counted so a key with
 // no waiters is removed rather than accumulating forever (accounts get
 // deleted; their lock entries must not outlive them). The refcount increment
@@ -1693,7 +1714,12 @@ func (s *Server) tokenForRejected(ctx context.Context, accountID int64, rejected
 		return nil, fmt.Errorf("developer credentials for %s are missing", acct.Platform)
 	}
 
-	tok, err := provider.Refresh(ctx, creds.ClientID, creds.ClientSecret, acct.RefreshToken)
+	rctx, cancel, err := refreshContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cancel()
+	tok, err := provider.Refresh(rctx, creds.ClientID, creds.ClientSecret, acct.RefreshToken)
 	if err != nil {
 		// Recorded for the account's health (A5): the dialog and Settings say
 		// "failing to refresh" with the platform's words, before a broadcast
