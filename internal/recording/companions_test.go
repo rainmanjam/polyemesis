@@ -38,7 +38,7 @@ func newCompanionFixture(t *testing.T) *companionFixture {
 // master indexes a recording well outside the live window, so Delete takes it.
 func (f *companionFixture) master(t *testing.T, name string, age time.Duration) {
 	t.Helper()
-	writeFile(t, f.dir, name, 16)
+	setModTime(t, writeFile(t, f.dir, name, 16), time.Now().Add(-age))
 	if err := f.store.UpsertRecording(&db.Recording{Filename: name, StartedAt: time.Now().Add(-age)}); err != nil {
 		t.Fatal(err)
 	}
