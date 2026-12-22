@@ -96,6 +96,24 @@ describe("a message row from the keyboard (A44)", () => {
     expect(del.className).toContain("group-focus-within:flex");
     expect(del.className).toContain("pointer-coarse:flex");
   });
+
+  it("gives delete a touch-sized hit area without changing the desktop size", () => {
+    render(
+      <ChatTimeline messages={[message("1", "hello there")]} onDelete={asksMock()} onMenu={vi.fn()} />,
+    );
+    const del = screen.getByRole("button", { name: /delete/i });
+    // The desktop icon stays h-4 w-4. A coarse pointer gets 24px (the WCAG 2.5.8
+    // minimum), sitting in the row's pr-6 gutter so it does not cover the text.
+    expect(del.className).toContain("h-4 w-4");
+    expect(del.className).toContain("pointer-coarse:h-6");
+    expect(del.className).toContain("pointer-coarse:w-6");
+    expect(del.className).toContain("pointer-coarse:right-0");
+    expect(del.className).toContain("pointer-coarse:top-0");
+    // A one-line row is about 21px tall, so a 24px button needs the row to
+    // grow on touch too, or it spills into the next message's delete.
+    const row = del.closest('[role="group"]');
+    expect(row?.className).toContain("pointer-coarse:min-h-6");
+  });
 });
 
 describe("the timeline's live regions (A45)", () => {
