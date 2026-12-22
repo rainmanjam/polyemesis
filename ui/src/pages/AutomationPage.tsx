@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BrowserAlertsCard } from "@/components/BrowserAlertsCard";
 import { PageHeader } from "@/components/AppLayout";
 import { Stat } from "@/components/signature/Stat";
 import { useLiveData } from "@/hooks/useLiveData";
@@ -440,6 +441,9 @@ export function AutomationPage() {
                 })
               }
             />
+            <div className="mt-3">
+              <BrowserAlertsCard />
+            </div>
           </TabsContent>
 
           <TabsContent value="schedules">

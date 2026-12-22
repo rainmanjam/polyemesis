@@ -9,6 +9,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { ReconnectBanner } from "./ReconnectBanner";
 import { UpdateBanner } from "./UpdateBanner";
+import { FailureAlerts } from "./FailureAlerts";
 import { VersionTag } from "./VersionTag";
 
 import type { VersionInfo } from "@/lib/types";
@@ -259,6 +260,9 @@ export function AppLayout({
       {/* Accounts granted under an older scope version, with what a reconnect
           unlocks. Same placement as the strips above, for the same reason. */}
       <ReconnectBanner />
+
+      {/* A destination that has just failed, said on every page. */}
+      <FailureAlerts />
 
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:gap-3">
         {/* Icon-only, and one of the two places in the shell where that is the

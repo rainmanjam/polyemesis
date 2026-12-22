@@ -44,6 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/AppLayout";
 import { NoProgrammeYet } from "@/components/NoProgrammeYet";
 import { GoLiveSheet } from "@/components/GoLiveSheet";
+import { switchPatchBody } from "@/features/recordings/retentionDraft";
 import { goLiveRows, type GoLiveRow } from "@/lib/goLive";
 import { SetupChecklist } from "@/components/SetupChecklist";
 import { setupChecklist } from "@/lib/setupChecklist";
@@ -743,6 +744,24 @@ function BulkDestinationControl({
   const [goLiveYouTube, setGoLiveYouTube] = useState(0);
   const [goLiveImpactFailed, setGoLiveImpactFailed] = useState(false);
   const goLiveSeq = useRef(0);
+  // Whether recording is on, for the sheet's notice. Read when the sheet
+  // opens; null (unread, or the read failed) shows nothing.
+  const [goLiveRecording, setGoLiveRecording] = useState<boolean | null>(null);
+  const loadGoLiveRecording = () => {
+    setGoLiveRecording(null);
+    api.getSettings().then(
+      (s) => setGoLiveRecording(s.recording?.enabled ?? null),
+      () => setGoLiveRecording(null),
+    );
+  };
+  // Read again at the press: PUT /settings replaces the whole blob, so it is
+  // built from the server's current answer, as the Recordings switch does.
+  const enableRecording = async () => {
+    const current = await api.getSettings();
+    await api.putSettings(switchPatchBody(current, { enabled: true }));
+    setGoLiveRecording(true);
+    onFinished();
+  };
   const loadGoLiveImpact = () => {
     const seq = ++goLiveSeq.current;
     api.stopImpact().then(
@@ -840,6 +859,7 @@ function BulkDestinationControl({
             setGoLiveYouTube(0);
             setGoLiveImpactFailed(false);
             loadGoLiveImpact();
+            loadGoLiveRecording();
           }}
         >
           <Play /> {t("golive.trigger")}
@@ -909,6 +929,8 @@ function BulkDestinationControl({
         }
         onRetry={(id) => api.restartDestination(id).then(() => undefined)}
         onFinished={onFinished}
+        recordingEnabled={goLiveRecording}
+        onEnableRecording={enableRecording}
       />
 
       <ConfirmDestructive
