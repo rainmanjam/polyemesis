@@ -36,6 +36,7 @@ import { DelayPanel } from "@/components/DelayPanel";
 import { RolloverPanel } from "@/components/RolloverPanel";
 import { FailureRemedy } from "@/components/signature/FailureRemedy";
 import { ConfirmDestructive } from "@/components/ConfirmDestructive";
+import { KeyTestDialog } from "@/components/KeyTestDialog";
 import { YouTubeVerticalSubRow } from "@/components/YouTubeVerticalSubRow";
 import { ExperimentalBadge } from "@/components/Experimental";
 import { FacebookStreamHealthPanel } from "@/components/FacebookStreamHealth";
@@ -210,6 +211,9 @@ export function DestinationCard({
   const canEndBroadcast = hasFacebookBroadcast && !!onEndBroadcast;
 
   const [endOpen, setEndOpen] = useState(false);
+  // Twitch alone has a private test, and only a stopped destination takes one.
+  const canTestKey = dest.platform === "twitch" && dest.kind === "rtmp" && !inPlay;
+  const [keyTestOpen, setKeyTestOpen] = useState(false);
 
   // One poll per Facebook card with a broadcast, and the card owns it so the
   // pane and the confirmation read the same reading rather than asking twice.
@@ -711,6 +715,11 @@ export function DestinationCard({
                     <RefreshCw /> {t("i18nSweep.refreshStreamKey")}
                   </DropdownMenuItem>
                 )}
+                {canTestKey && (
+                  <DropdownMenuItem onSelect={() => setKeyTestOpen(true)}>
+                    <KeyRound /> {t("keyTest.menu")}
+                  </DropdownMenuItem>
+                )}
                 {/* Below the separator, with Delete, because this reaches the
                     platform and the rest of this menu does not. Everything
                     above changes what polyemesis sends; this ends a public
@@ -878,6 +887,10 @@ export function DestinationCard({
           <p className="mt-2 text-xs text-warn" data-testid="youtube-vertical-reminder">
             {t("wave3.vertical.reminder")}
           </p>
+        )}
+        {/* Mounted per opening, so a result never outlives its dialog. */}
+        {keyTestOpen && (
+          <KeyTestDialog id={dest.id} name={dest.name} onClose={() => setKeyTestOpen(false)} />
         )}
         {canEndBroadcast && (
           <ConfirmDestructive

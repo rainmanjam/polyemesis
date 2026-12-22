@@ -183,6 +183,29 @@ verified live: sending chat, moderation, and viewer counts.
    Secret** into **Settings → Platform credentials → Twitch**.
 3. **Connect account**, then add the destination and pick the account.
 
+### Test the stream key without going live
+
+A Twitch destination that is stopped has **Test this key** in its menu. It
+sends five seconds of a generated test picture and tone with Twitch's
+`bandwidthtest=true` setting, which Twitch says
+[turns off live viewing of the stream](https://dev.twitch.tv/docs/video-broadcast/)
+and is meant for [Twitch Inspector](https://inspector.twitch.tv). Nothing is sent
+until you confirm, and your own programme is not used.
+
+You get one of three answers: **accepted**, **rejected** (Twitch refused the
+stream or closed the connection; a network drop looks the same), or **could not
+connect**.
+
+What it cannot tell you: **accepted is not proof the key is right.** Twitch does
+not say whether it checks keys in this mode, or how soon it drops a wrong one,
+and polyemesis has never been able to try it against Twitch. Nor can it tell you which channel the key belongs to, whether your upload is
+fast enough for your real broadcast, or whether going live later will work.
+Twitch documents nothing more about this setting than the sentence above, so
+polyemesis makes no promise about notifications or past-broadcast recordings.
+
+It is offered for Twitch only. The other platforms here have no private test
+that we know of.
+
 Chat is an IRC connection, so it needs nothing public. polyemesis validates the
 token at startup and every hour, as Twitch requires, and re-attaches chat when
 you connect; if Twitch revokes the token the account shows as needing a

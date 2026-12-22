@@ -1005,6 +1005,7 @@ far end refuses silently. Refusal stays with `Validate`; `warnings` is advice.
 | `POST` | `/destinations/{id}/start`, `/stop`, `/restart` |
 | `POST` | `/destinations/{id}/delay/dump` |
 | `POST` | `/destinations/{id}/refresh-key` |
+| `POST` | `/destinations/{id}/test-key` |
 | `GET` `PUT` `DELETE` | `/destinations/{id}/expert` |
 | `POST` | `/destinations/{id}/expert/preview`, `/dry-run` |
 | `POST` | `/destinations/{id}/facebook/end-broadcast` |
@@ -1036,6 +1037,33 @@ the table of platform caps, each with its source and how well it is established.
 the platform is countdown only, or a rollover ran in the last ten minutes. The
 answer is 200 with `rolled over` once the rollover has finished, and 502 with the
 redacted reason when the platform refuses it. See [ROLLOVER.md](ROLLOVER.md).
+
+**`POST /destinations/{id}/test-key`** asks whether Twitch accepts a
+destination's stream key, without going live. It takes no body. polyemesis sends
+five seconds of a generated test picture and tone to the destination's own
+server with `?bandwidthtest=true`, which Twitch documents as
+[disabling live viewing of the stream](https://dev.twitch.tv/docs/video-broadcast/),
+and answers `200` with `{"result": …}`, at most 20 seconds later:
+
+| `result` | Meaning |
+|---|---|
+| `accepted` | The server let the stream in and kept the connection for the whole test |
+| `rejected` | The server refused the stream, or closed the connection during it. A network drop mid-test looks the same |
+| `could_not_connect` | No connection was made, or it timed out |
+
+`accepted` is not proof the key is right: Twitch does not say whether it checks
+keys in this mode, or how soon it drops a wrong one, so a wrong key could still
+be reported `accepted`. Nor does it show which channel the key belongs to, that your upload can
+carry your real bitrate, or that a later broadcast will work. The stream key is
+in no response, log line or audit event.
+
+| Status | When |
+|---|---|
+| `400` | Not an RTMP destination on the Twitch platform, its server is not a Twitch ingest, or it has no key |
+| `403` | A read token. It needs the same access as `POST /destinations/{id}/start` |
+| `404` | No such destination |
+| `409` | This destination, or another holding the same key, is in use; or another test is running (one at a time) |
+| `500` | FFmpeg could not run the test |
 
 `POST /destinations/{id}/tracks/{track}/gain` sets one track's mute or gain on a
 destination. The body takes `muted` (boolean), `gain` (a finite number above

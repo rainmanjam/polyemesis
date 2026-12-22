@@ -45,6 +45,7 @@ import type {
   YouTubeVerticalView,
   BulkDestReport,
   DelayDumpResult,
+  KeyTestResult,
   ChatModerationResult,
   ChatModerator,
   ChatOverview,
@@ -921,6 +922,8 @@ export const api = {
     get<{ destinations: number; youtubeBroadcasts: number }>("/destinations/stop-impact"),
   refreshStreamKey: (id: DestinationId) =>
     post<{ destination: Destination }>(`/destinations/${id}/refresh-key`),
+  /** Twitch only: a few seconds with bandwidthtest=true, which does not go live. */
+  testStreamKey: (id: DestinationId) => post<KeyTestResult>(`/destinations/${id}/test-key`),
 
   /* --- Facebook broadcast lifecycle -------------------------------------
    *

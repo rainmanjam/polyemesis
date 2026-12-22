@@ -885,6 +885,12 @@ export interface DelayStatus {
   problem?: string;
 }
 
+/** The answer to POST /destinations/{id}/test-key: whether Twitch accepted the
+ *  stream key. */
+export interface KeyTestResult {
+  result: "accepted" | "rejected" | "could_not_connect";
+}
+
 /** The answer to POST /destinations/{id}/delay/dump. */
 export interface DelayDumpResult {
   id: DestinationId;

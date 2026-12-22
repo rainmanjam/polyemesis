@@ -420,6 +420,8 @@ type Server struct {
 	// is a test seam for Manager.DestinationInUse. See facebook_fresh_key.go.
 	freshKey  freshKeyGuard
 	destInUse func(id int64) bool
+	// keyTestState is the Twitch stream-key test. See destinations_keytest.go.
+	keyTestState
 	// uploadFreeBytes is Options.UploadFreeBytes; nil means the real volume.
 	uploadFreeBytes func(path string) (uint64, error)
 	// liveLevels and probeRunner are test seams; nil means the real thing. See
@@ -1449,6 +1451,10 @@ func (s *Server) registerRoutes(r chi.Router) {
 			// shorter until the destination next starts.
 			api.Post(r, "/destinations/{id}/delay/dump", s.handleDumpDestinationDelay, needsSource)
 			api.Post(r, "/destinations/{id}/refresh-key", s.handleRefreshKey, needsSource)
+			// Twitch only: send a few seconds with bandwidthtest=true to see
+			// whether the key is accepted. Declared as /start is, because it
+			// publishes with the stream key. See destinations_keytest.go.
+			api.Post(r, "/destinations/{id}/test-key", s.handleTestStreamKey, needsSource)
 
 			// YouTube paired vertical (#7): the 9:16 companion of a horizontal broadcast. See
 			// youtube_vertical.go. The status read is a GET; create and confirm are POSTs.

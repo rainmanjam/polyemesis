@@ -9,13 +9,13 @@
   "inertCeiling": 6,
   "varianceExemptCeiling": 7,
   "shapeFloor": 29,
-  "guardedFloor": 32,
+  "guardedFloor": 33,
   "shapesNotInspectedCeiling": 3,
   "totals": {
-    "methodPatternPairs": 337,
+    "methodPatternPairs": 338,
     "swept": 81,
     "excused": 64,
-    "denied": 192,
+    "denied": 193,
     "nonTrieProbes": 12,
     "shapesEmitted": 29,
     "shapesNotInspected": 3
@@ -679,6 +679,12 @@
     {
       "method": "POST",
       "pattern": "/api/v1/destinations/{id}/stop",
+      "coverage": "denied-by-method",
+      "zeroSource": "guarded"
+    },
+    {
+      "method": "POST",
+      "pattern": "/api/v1/destinations/{id}/test-key",
       "coverage": "denied-by-method",
       "zeroSource": "guarded"
     },
