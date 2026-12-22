@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -106,6 +108,8 @@ export function GoLiveSheet({
   onStart,
   onRetry,
   onFinished,
+  recordingEnabled = null,
+  onEnableRecording,
   paceMs = WIRE.limits.bulkStartPacingMs,
 }: Readonly<{
   open: boolean;
@@ -123,6 +127,10 @@ export function GoLiveSheet({
    *  start would be a no-op on a destination that is already enabled. */
   onRetry: (id: DestinationId) => Promise<void>;
   onFinished: () => void;
+  /** Whether recording is on. Null while unread or unreadable: say nothing. */
+  recordingEnabled?: boolean | null;
+  /** Turns recording on through the settings save. Rejects with the reason. */
+  onEnableRecording?: () => Promise<void>;
   /** Gap between starts. The server paces its own bulk start at two seconds. */
   paceMs?: number;
 }>) {
@@ -140,6 +148,24 @@ export function GoLiveSheet({
   // Which source the sheet is scoped to, by name; null is every source. This is
   // the per-source Go live: the same sheet, the same press, fewer rows.
   const [scope, setScope] = useState<string | null>(null);
+
+  // The recording switch. `turnedOn` keeps the line on screen as a
+  // confirmation once the save has answered.
+  const [recordingSave, setRecordingSave] = useState<{ busy: boolean; turnedOn: boolean; error: string | null }>({
+    busy: false,
+    turnedOn: false,
+    error: null,
+  });
+  const turnRecordingOn = async () => {
+    if (!onEnableRecording) return;
+    setRecordingSave({ busy: true, turnedOn: false, error: null });
+    try {
+      await onEnableRecording();
+      setRecordingSave({ busy: false, turnedOn: true, error: null });
+    } catch (e) {
+      setRecordingSave({ busy: false, turnedOn: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
 
   // Bumped by every press; unmount sets it to -1. With the rows a press began
   // on, it lets a walk that outlives its sheet (unmounted, or reopened on a new
@@ -167,6 +193,7 @@ export function GoLiveSheet({
     setErrors(new Map());
     setRun(null);
     setScope(null);
+    setRecordingSave({ busy: false, turnedOn: false, error: null });
   }
   // Closing the sheet ends the wait for the rows to settle; the starts already
   // sent stand. Not mid-walk: the requests are still going out.
@@ -378,6 +405,28 @@ export function GoLiveSheet({
           >
             {t(pendingPairs === 1 ? "wave3.vertical.goLiveReminderOne" : "wave3.vertical.goLiveReminder", { count: pendingPairs })}
           </p>
+        )}
+
+        {(recordingEnabled === false || recordingSave.turnedOn) && (
+          <div className="flex flex-col gap-1 rounded-md border border-border px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{t(recordingSave.turnedOn ? "golive.recordingOn" : "golive.recordingOff")}</span>
+              {/* On only. Turning it off has its own confirmation on the
+                  Recordings page (A23). */}
+              <span className="flex items-center gap-2">
+                <Label htmlFor="golive-recording">{t("golive.recordingTurnOn")}</Label>
+                <Switch
+                  id="golive-recording"
+                  checked={recordingSave.turnedOn}
+                  disabled={recordingSave.busy || recordingSave.turnedOn}
+                  onCheckedChange={() => void turnRecordingOn()}
+                />
+              </span>
+            </div>
+            {recordingSave.error !== null && (
+              <span role="alert" className="text-down">{recordingSave.error}</span>
+            )}
+          </div>
         )}
 
         {impactUnknown && (
