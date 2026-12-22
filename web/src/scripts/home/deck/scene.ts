@@ -23,7 +23,7 @@
  * canvases and fade to nothing toward the canvas edges, so the 3D area has no
  * visible edge. The model's licence is in /models/NOTICE.txt. */
 import {
-  ACESFilmicToneMapping, AdditiveBlending, CanvasTexture, CatmullRomCurve3, Color, DirectionalLight, DoubleSide, Group, LatheGeometry,
+  ACESFilmicToneMapping, AdditiveBlending, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DirectionalLight, DoubleSide, Float32BufferAttribute, Group, LatheGeometry,
   LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, RectAreaLight, Raycaster, Scene, SRGBColorSpace, TubeGeometry,
   Vector2, Vector3, WebGLRenderer, type Object3D, type Texture,
@@ -182,7 +182,7 @@ function assemble(
   renderer.shadowMap.type = PCFShadowMap;
   canvas.setAttribute("aria-hidden", "true");
   const scene = new Scene();
-  const camera = new PerspectiveCamera(26, 1, 0.05, 40);
+  const camera = new PerspectiveCamera(17, 1, 0.05, 40);
 
   const KEYN = new Vector3(0, 0.647, 0.762).normalize(); // the key faces' normal, from the CAD
   const UP = new Vector3().crossVectors(KEYN, new Vector3(1, 0, 0)).normalize();
@@ -200,7 +200,7 @@ function assemble(
       sh.uniforms.uVigRes = VIG.uVigRes;
       sh.fragmentShader =
         `uniform vec2 uVigRes;
-float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep(0.0,0.15,e.x)*smoothstep(0.0,0.12,e.y);}
+float vig(){vec2 q=gl_FragCoord.xy/uVigRes*2.0-1.0;return 1.0-smoothstep(0.62,1.0,length(q));}
 ` + sh.fragmentShader.replace(chunk, `${chunk}\ndiffuseColor.a*=vig();`);
     };
     mat.customProgramCacheKey = () => `vig${chunk}`;
@@ -227,10 +227,53 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
   const lcdMaterial = (tex: Texture) =>
     track(
       new MeshPhysicalMaterial({
-        color: 0x000000, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.12, roughness: 0.16, metalness: 0,
-        clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.5, toneMapped: false,
+        color: 0x000000, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.0, roughness: 0.2, metalness: 0,
+        clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.34, toneMapped: false,
       }),
     );
+
+  /* A key's face: a rounded cap of clear plastic over the LCD, with a soft shoulder that catches the light and a
+     slight dome. One geometry for all eight keys; its UVs spread the picture a little past the cap, so the drawn
+     tile sits inside the glass with a dark rim around it. */
+  const lensGeometry = (() => {
+    const HALF = 0.0091, RAD = 0.0031, SH = 0.0007, DOME = 0.00035, ART = 1.1, CORNER = 8, INNER = 8;
+    const ring = (inset: number, z: number) => {
+      const h = HALF - inset, rad = RAD - inset;
+      const out: number[][] = [];
+      [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => {
+        for (let k = 0; k <= CORNER; k++) {
+          const t = ((q + k / CORNER) * Math.PI) / 2;
+          out.push([sx * (h - rad) + rad * Math.cos(t), sy * (h - rad) + rad * Math.sin(t), z]);
+        }
+      });
+      return out;
+    };
+    const rings = [ring(0, -0.0012), ring(0, 0)];
+    for (let a = 15; a <= 90; a += 15) {
+      const t = MathUtils.degToRad(a);
+      rings.push(ring(SH * (1 - Math.cos(t)), SH * Math.sin(t)));
+    }
+    const top = rings[rings.length - 1];
+    for (let j = 1; j <= INNER; j++) {
+      const k = 1 - j / INNER;
+      rings.push(top.map(([x, y]) => [x * k, y * k, SH + DOME * (1 - ((x * k) / HALF) ** 2) * (1 - ((y * k) / HALF) ** 2)]));
+    }
+    const n = top.length;
+    const pos = rings.flat();
+    const idx: number[] = [];
+    for (let j = 0; j < rings.length - 1; j++) {
+      for (let i = 0; i < n; i++) {
+        const a = j * n + i, b = j * n + ((i + 1) % n);
+        idx.push(a, b, b + n, a, b + n, a + n);
+      }
+    }
+    const g = track(new BufferGeometry());
+    g.setAttribute("position", new Float32BufferAttribute(pos.flat(), 3));
+    g.setAttribute("uv", new Float32BufferAttribute(pos.flatMap(([x, y]) => [0.5 + (x / HALF / 2) * ART, 0.5 + (y / HALF / 2) * ART]), 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  })();
 
   /* An environment made for reflections: a few soft boxes on black, so glass and metal pick up long deliberate highlights. */
   const buildEnv = () => {
@@ -261,13 +304,13 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
   scene.environment = env;
 
   const M = {
-    body: new MeshPhysicalMaterial({ color: 0x121316, roughness: 0.75, metalness: 0, clearcoat: 0, envMapIntensity: 0.7 }),
-    plate: new MeshPhysicalMaterial({ color: 0x0a0b0d, roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.34, envMapIntensity: 0.55 }),
+    body: new MeshPhysicalMaterial({ color: 0x060709, roughness: 0.52, metalness: 0, clearcoat: 0, envMapIntensity: 0.42 }),
+    plate: new MeshPhysicalMaterial({ color: 0x050608, roughness: 0.36, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.34, envMapIntensity: 0.36 }),
     cap: new MeshPhysicalMaterial({ color: 0x040506, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.5 }),
     keyside: new MeshPhysicalMaterial({ color: 0x0e0f11, roughness: 0.45, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }),
     dial: new MeshStandardMaterial({ color: 0x2a2c31, roughness: 0.28, metalness: 0.95, envMapIntensity: 3.0 }),
     dialtop: new MeshPhysicalMaterial({ color: 0x08090b, roughness: 0.5, metalness: 0.1, clearcoat: 0.55, clearcoatRoughness: 0.22, envMapIntensity: 0.9 }),
-    stand: new MeshPhysicalMaterial({ color: 0x121316, roughness: 0.75, metalness: 0, envMapIntensity: 0.6 }),
+    stand: new MeshPhysicalMaterial({ color: 0x0c0d0f, roughness: 0.75, metalness: 0, envMapIntensity: 0.6 }),
     rubber: new MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.55, metalness: 0, envMapIntensity: 0.5 }),
   };
   for (const m of Object.values(M)) track(m);
@@ -323,7 +366,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
 
   /* Lights: a soft shadow-casting key, a large area light for the faceplate gradient, a rim from behind-right, a low fill. */
   RectAreaLightUniformsLib.init();
-  const key = new DirectionalLight(0xfff0e0, 2.6);
+  const key = new DirectionalLight(0xfff4ea, 1.25);
   key.position.set(-8.5, 8, 3.5);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -333,7 +376,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
   Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 4, far: 24 });
   key.target.position.set(0, 0.1, -0.4);
   scene.add(key, key.target);
-  const area = new RectAreaLight(0xfff4e8, 3.2, 7, 4);
+  const area = new RectAreaLight(0xfff8f0, 1.1, 7, 4);
   area.position.set(-4.5, 6.5, 6);
   area.lookAt(0, 0.3, -0.2);
   scene.add(area);
@@ -391,9 +434,9 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
         "#include <alphamap_fragment>",
       ),
     );
-    const m = new Mesh(track(new PlaneGeometry(0.66, 0.42)), mat);
+    const m = new Mesh(track(new PlaneGeometry(0.86, 0.72)), mat);
     m.rotation.x = -Math.PI / 2;
-    m.position.set(0.02, 0, 0.03);
+    m.position.set(0.02, 0, 0.0);
     m.receiveShadow = true;
     root.add(m);
   })();
@@ -497,9 +540,9 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
       keyTex[i] = tex;
       keyMats[i] = mat;
       keySig[i] = "";
-      const pl = new Mesh(track(new PlaneGeometry(0.0172, 0.0172)), mat);
+      const pl = new Mesh(lensGeometry, mat);
       pl.quaternion.setFromRotationMatrix(BASIS);
-      pl.position.copy(KEYN).multiplyScalar(0.00045);
+      pl.position.copy(KEYN).multiplyScalar(-0.0002);
       n.add(pl);
       n.traverse((o) => {
         o.userData.pick = { t: "key", i } satisfies Pick;
@@ -534,6 +577,15 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
   strip.userData.pick = { t: "strip", seg: 0 } satisfies Pick;
   deck.add(strip);
   pickables.push(strip);
+
+  /* One sheet of dark glass around the touch strip, as on the device. */
+  const glass = new Mesh(
+    track(new PlaneGeometry(0.1188, 0.0244)),
+    track(new MeshPhysicalMaterial({ color: 0x020203, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.34 })),
+  );
+  glass.quaternion.setFromRotationMatrix(BASIS);
+  glass.position.copy(STRIP_C).addScaledVector(KEYN, 0.0001);
+  deck.add(glass);
 
   /* The glow of the LCDs on the faceplate. */
   const glowC = mkCanvas(1024, 512);
@@ -580,7 +632,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
   /* The touch strip: four segments of 200x100, drawn at 2x. */
   const drawStrip = (ctx: CanvasRenderingContext2D, s: DeckState) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#0a0b0d";
+    ctx.fillStyle = "#010102";
     ctx.fillRect(0, 0, 1600, 200);
     const g = ctx.createLinearGradient(0, 0, 0, 200);
     g.addColorStop(0, "rgba(255,255,255,.035)");
@@ -638,7 +690,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
       const cx = 512 + ((c - 1.5) * 29.5) / 128 * 1024 * 0.9728;
       const cy = 256 + (r === 0 ? -1 : 1) * ((10.5 / 64) * 512 * 0.5);
       const gr = glowCtx.createRadialGradient(cx, cy, 0, cx, cy, 150);
-      gr.addColorStop(0, `rgba(${col.join(",")},${tonesNow[i] === "idle" ? 0.03 : 0.5})`);
+      gr.addColorStop(0, `rgba(${col.join(",")},${tonesNow[i] === "idle" ? 0.01 : 0.07})`);
       gr.addColorStop(1, `rgba(${col.join(",")},0)`);
       glowCtx.fillStyle = gr;
       glowCtx.fillRect(cx - 150, cy - 150, 300, 300);
@@ -651,7 +703,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
       const col = TILE_GLOW[t] ?? TILE_GLOW.idle;
       const cx = 256 + ((c - 1.5) * 0.0295) / 0.2 * 512;
       const gr = spillCtx.createRadialGradient(cx, 70, 0, cx, 70, 110);
-      gr.addColorStop(0, `rgba(${col.join(",")},.12)`);
+      gr.addColorStop(0, `rgba(${col.join(",")},.05)`);
       gr.addColorStop(1, `rgba(${col.join(",")},0)`);
       spillCtx.fillStyle = gr;
       spillCtx.fillRect(cx - 120, 0, 240, 200);
@@ -745,11 +797,11 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
     const w = el.clientWidth || 800, h = el.clientHeight || 500, asp = w / h;
     const vt = Math.tan(MathUtils.degToRad(camera.fov / 2));
     const drift = animated ? 1 : 0;
-    const yaw = MathUtils.degToRad(-21 + orbit.yaw + Math.sin(now * 0.23) * 3.2 * drift);
-    const pit = MathUtils.degToRad(Math.max(MIN_PITCH, 29 + orbit.pitch + Math.sin(now * 0.17 + 1) * 1.2 * drift));
+    const yaw = MathUtils.degToRad(-13 + orbit.yaw + Math.sin(now * 0.23) * 3.2 * drift);
+    const pit = MathUtils.degToRad(Math.max(MIN_PITCH, 36 + orbit.pitch + Math.sin(now * 0.17 + 1) * 1.2 * drift));
     _d.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
     _t.copy(TARGET);
-    let dist = 3;
+    let dist = 4.6;
     for (let it = 0; it < 4; it++) {
       camera.position.copy(_d).multiplyScalar(dist).add(_t);
       camera.lookAt(_t);
@@ -808,7 +860,7 @@ float vig(){vec2 q=gl_FragCoord.xy/uVigRes;vec2 e=min(q,1.0-q);return smoothstep
         k.v = 0;
       }
       keyNodes[i].position.copy(keyP0[i]).addScaledVector(N, -k.x * 0.0011);
-      keyMats[i].emissiveIntensity = 1.12 * (1 - 0.4 * Math.min(1, Math.max(0, k.x)));
+      keyMats[i].emissiveIntensity = (1 - 0.4 * Math.min(1, Math.max(0, k.x)));
     }
     for (let i = 0; i < 4; i++) {
       const d = DD[i];
