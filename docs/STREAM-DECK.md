@@ -255,16 +255,17 @@ nothing changed.
 
 **Destination**
 
-A destination key says which destination it is. Its platform's mark and the
-destination's own name (as you named it in the console) sit at the top of the
-key; the state and its reason are the lines below. The marks are YouTube,
-Twitch, Kick, Facebook and X, in one colour, the state's title colour; a custom
-RTMP destination, and any other platform, shows a neutral transmitter. A long
-name is shrunk, then cut with an ellipsis. X's mark is the letter X, so an X
-destination named just "X" shows the mark alone rather than "X X"; a name of
-your own ("X — clips") is shown as usual. When the state needs four lines or
-more, the name is left off and the mark stays. The name and mark are shown
-only while the key shows that destination's own state: **Not found**, **Other
+A destination key says which destination it is, in words. The destination's
+own name (as you named it in the console) sits at the top of the key, as large
+as fits; under it, in smaller type, is the platform's name (YouTube, Twitch,
+Kick, Facebook or X). That second line is left off when the name already
+contains the platform's name, in any capitals ("Twitch main"; on X, any name
+with an "x" in it), and a custom RTMP destination, or any other platform, has
+none. No platform logo or icon is drawn. The state and its reason are the lines
+below. A long name is shrunk, then cut with an ellipsis. When the state needs
+four lines, the platform's name is left off and the destination's name is drawn
+smaller; with five there is no room for either. The words are shown only while
+the key shows that destination's own state: **Not found**, **Other
 programme**, an unreachable install and the **Needs admin token** padlock show
 the plain face. There is no need to type a title on the key.
 
