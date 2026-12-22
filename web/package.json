@@ -19,12 +19,12 @@
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/markdown-satteri": "0.4.10",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/markdown-satteri": "0.5.0",
+    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "mermaid": "^12.4.1",
-    "motion": "^15.0.1",
+    "motion": "^15.0.3",
     "tailwindcss": "^4.3.5",
     "three": "0.187.0",
     "typescript": "^6.0.3"
@@ -32,10 +32,10 @@
   "devDependencies": {
     "@types/three": "0.187.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^31.0.1",
-    "playwright": "1.65.2",
+    "jsdom": "^31.2.0",
+    "playwright": "1.66.0",
     "vitest": "^5.1.1",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.1"
   },
   "//overrides": "lodash-es is pulled in by chevrotain, which mermaid 12 added. Versions up to 4.17.23 carry GHSA-r5fr-rjxr-66jc (code injection via _.template) and GHSA-f23m-r3pf-42rh (prototype pollution in _.unset/_.omit); 4.18.1 is clean. chevrotain has not moved, and npm audit fix would downgrade mermaid back to 11 rather than fix the dependency. The override DEDUPES -- one lodash-es at 4.18.1, no nested copy -- so nothing is shadowed. REMOVE THIS once chevrotain ships a release depending on >=4.18.1.",
   "overrides": {
