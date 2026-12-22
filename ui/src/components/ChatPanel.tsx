@@ -328,7 +328,7 @@ function MessageRow({
           disabled={!deletable.ok}
           aria-label={t("chatpage.deleteFrom", { name: m.author.name })}
           title={deletable.ok ? t("chatpage.deleteOnPlatform") : deletable.reason}
-          className="absolute right-1 top-0.5 hidden h-4 w-4 items-center justify-center rounded text-muted-foreground hover:text-down disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-muted-foreground group-hover:flex group-focus-within:flex pointer-coarse:flex"
+          className="absolute right-1 top-0.5 pointer-coarse:top-0 pointer-coarse:right-0 hidden h-4 w-4 pointer-coarse:h-6 pointer-coarse:w-6 items-center justify-center rounded text-muted-foreground hover:text-down disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-muted-foreground group-hover:flex group-focus-within:flex pointer-coarse:flex"
         >
           <Trash2 className="h-3 w-3" />
         </button>
@@ -349,7 +349,7 @@ function MessageRow({
         // off the dock) sit in the first column and every wrapped line of the
         // message stays in the second, under the name, instead of running back
         // beneath the icon.
-        "group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 border-l-2 py-0.5 pl-2 pr-6 text-[12px] leading-snug hover:bg-card-raised focus-visible:bg-card-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "group relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 border-l-2 py-0.5 pl-2 pr-6 pointer-coarse:min-h-6 text-[12px] leading-snug hover:bg-card-raised focus-visible:bg-card-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         accent.rule,
         m.echo && "bg-primary-dim/40",
       )}
