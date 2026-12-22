@@ -10,6 +10,8 @@ its first tagged release.
 
 ### Added
 
+- The Stream Deck plugin comes with a starter layout for the 15-key Stream Deck,
+  the Stream Deck + and the Neo. Installing it does not switch your deck to it.
 - A destination that fails is now announced on every page of the console, with
   a mark on the browser tab. A sound and a browser notification can be turned on
   under Automation → Alerts; both are off to start with.
