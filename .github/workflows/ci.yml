@@ -1203,12 +1203,24 @@ jobs:
             exit 0
           fi
           echo "merging coverage from: $dirs"
-          go tool covdata textfmt -i="$dirs" -o=smoke-cmd.cov || {
-            echo "covdata textfmt failed on ${{ matrix.os }}; informational only."
+          # A SECOND BOUND, INSIDE THE STEP. timeout-minutes above did not end a
+          # hang on windows-latest: 23 minutes, then the job ceiling (#1199). A
+          # surviving child holding the step's output open is the likely reason,
+          # not a proven one, so both tools write to files as well.
+          # macOS runners may have no timeout(1); they have not hung here.
+          bound() { if command -v timeout >/dev/null; then timeout -k 5 60 "$@"; else "$@"; fi; }
+          bound go tool covdata textfmt -i="$dirs" -o=smoke-cmd.cov >covdata.log 2>&1 || {
+            cat covdata.log
+            echo "covdata textfmt failed or took over 60s on ${{ matrix.os }}; informational only."
+            exit 0
+          }
+          bound go tool cover -func=smoke-cmd.cov >smoke-func.txt 2>&1 || {
+            cat smoke-func.txt
+            echo "go tool cover failed or took over 60s on ${{ matrix.os }}; informational only."
             exit 0
           }
           echo "--- cmd/polyemesis, as executed by the smoke run on ${{ matrix.os }} ---"
-          go tool cover -func=smoke-cmd.cov | grep 'cmd/polyemesis' || \
+          grep 'cmd/polyemesis' smoke-func.txt || \
             echo "(no cmd/polyemesis rows in the profile)"
 
       - name: Upload broadcast artefacts on failure
