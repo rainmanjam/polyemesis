@@ -103,6 +103,10 @@ describe("the platform's name under the destination's", () => {
     expect(platformLine({ platform: "x", name: "Club TV" }, "Club TV")).toBe("X");
   });
 
+  it.each(["Max", "Xbox night"])("a destination on X named %j still says X on its second line", (name) => {
+    expect(destinationLayout("live", { name, platform: "x" }, 1).platform?.text).toBe("X");
+  });
+
   it.each([
     ["youtube", "YouTube"],
     ["youtube", "my YOUTUBE channel"],
@@ -110,7 +114,7 @@ describe("the platform's name under the destination's", () => {
     ["facebook", "Facebook page"],
     ["kick", "KickOff"],
     ["x", "X clips"],
-    ["x", "Max"],
+    ["x", "club on x"],
   ])("%s named %j already says it, so there is no second line", (platform, name) => {
     expect(destinationLayout("live", { platform, name }, 1).platform).toBeUndefined();
   });

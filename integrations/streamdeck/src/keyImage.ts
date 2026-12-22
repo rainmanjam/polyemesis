@@ -142,11 +142,15 @@ export function displayName(mark: DestinationMark): string {
 
 /**
  * The second line: the platform's name, unless the plugin does not know the platform or the name shown
- * already contains it, ignoring case. A plain substring, the website's 3D deck follows the same rule.
+ * already says it, ignoring case. The website's 3D deck uses this same function.
  */
 export function platformLine(mark: DestinationMark, name: string): string | undefined {
   const word = knownPlatform(mark.platform);
-  return word && !name.toLowerCase().includes(word.toLowerCase()) ? word : undefined;
+  if (!word) return undefined;
+  // "X" is one letter, so only the word itself counts: "Max" does not say which platform it is.
+  const own = name.toLowerCase();
+  const says = word.length === 1 ? own.split(/[^\p{L}\p{N}]+/u).includes(word.toLowerCase()) : own.includes(word.toLowerCase());
+  return says ? undefined : word;
 }
 
 /** The layout of a destination key's image for a state, its destination and its title's line count. */
