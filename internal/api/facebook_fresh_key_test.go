@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -358,9 +359,22 @@ func TestAScheduledShowRenewsPastAStaleAnnouncement(t *testing.T) {
 // slow Graph is cut off at the shared deadline.
 //
 // Mutation (concurrency): run the goroutine body inline in
-// prepareDestinationStarts. Red: the sweep takes the sum of the creates.
+// prepareDestinationStarts. Red: the first create waits for a second that
+// cannot begin until it returns.
 func TestScheduledRenewalsRunConcurrentlyUnderOneDeadline(t *testing.T) {
+	// OVERLAP, NOT ELAPSED TIME. This was "two 500ms creates take under 900ms",
+	// and shared runners took 969ms to 1.14s with both in flight at once. Each
+	// create now waits for the other to have started, which only two renewals
+	// running together can satisfy, on a box of any speed.
+	//
+	// The sweep's own deadline is put well past the wait's: a sweep that gave up
+	// on the first create while it was still waiting would let the second one in
+	// and the two would seem to have met.
+	old := scheduledRenewTimeout
+	scheduledRenewTimeout = time.Minute
+	t.Cleanup(func() { scheduledRenewTimeout = old })
 	f := newRefreshFixture(t, false)
+	f.stub.fbKeys = []string{"fresh-key-a", "fresh-key-b"}
 	second, err := f.store.CreateDestination(&db.Destination{
 		Name: "Facebook two", Kind: db.DestRTMP, Platform: db.PlatformFacebook,
 		URL: "rtmps://ingest.example/app", StreamKey: "sk-live-old-2", AccountID: &f.acctID,
@@ -368,17 +382,32 @@ func TestScheduledRenewalsRunConcurrentlyUnderOneDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.stub.duringFacebookCreate = func() { time.Sleep(500 * time.Millisecond) }
+	var arrived atomic.Int32
+	both := make(chan struct{})
+	f.stub.duringFacebookCreate = func() {
+		if arrived.Add(1) == 2 {
+			close(both)
+		}
+		select {
+		case <-both:
+		case <-time.After(20 * time.Second):
+			t.Error("a renewal waited 20s and the other never started: they ran one after the other")
+		}
+	}
 
-	t0 := time.Now()
 	release := f.s.prepareDestinationStarts([]int64{f.dest.ID, second.ID})
-	elapsed := time.Since(t0)
 	release()
 	if n := facebookCreates(f.stub); n != 2 {
 		t.Fatalf("%d live videos created, want 2", n)
 	}
-	if elapsed > 900*time.Millisecond {
-		t.Fatalf("two renewals took %v: they ran one after the other", elapsed)
+	for _, id := range []int64{f.dest.ID, second.ID} {
+		d, err := f.store.GetDestination(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(d.StreamKey, "fresh-key-") {
+			t.Errorf("destination %d still has key %q: its renewal was abandoned", id, d.StreamKey)
+		}
 	}
 }
 
