@@ -34,10 +34,9 @@ import type { SVGProps } from "react";
    themes: Meta's page allows only the blue "f" or a white one on blue, and
    no one-colour YouTube icon for this use was confirmed.
 
-   NOT YET CHECKED AGAINST THE OWNERS' FILES: the two hex values below are the
-   ones Simple Icons records. YouTube's brand page names its red only in words,
-   and reports of Facebook's 2023 refresh disagree on the blue. Swapping in the
-   official icon files from each brand kit would settle both.
+   YouTube's red is the one its brand site lists (brand.youtube/color, read
+   2026-12-21). Facebook's blue is the one Simple Icons records; Meta's page
+   names it only in words, so its official file would settle it.
 
    Paths are Simple Icons (https://simpleicons.org), CC0 1.0, copied verbatim
    from the published SVGs rather than redrawn; the YouTube triangle and the
@@ -51,8 +50,8 @@ type Part = Readonly<{ d: string; fill: string }>;
 
 /** Pure white on the dark theme, pure black on the light (index.css). */
 const MONO = "var(--brand-mono)";
-/** YouTube red, as Simple Icons records it (unconfirmed; see above). */
-const YOUTUBE_RED = "#FF0000";
+/** YouTube Red, from brand.youtube/color. */
+const YOUTUBE_RED = "#FF0033";
 /** Facebook Blue, as Simple Icons records it (unconfirmed; see above). */
 const FACEBOOK_BLUE = "#0866FF";
 const WHITE = "#FFFFFF";

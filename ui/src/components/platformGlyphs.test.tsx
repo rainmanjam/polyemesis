@@ -15,7 +15,7 @@ import { FacebookGlyph, KickGlyph, TwitchGlyph, XGlyph, YouTubeGlyph } from "./p
 afterEach(() => cleanup());
 
 const MARKS = {
-  YouTube: { Glyph: YouTubeGlyph, fills: ["#FF0000", "#FFFFFF"] },
+  YouTube: { Glyph: YouTubeGlyph, fills: ["#FF0033", "#FFFFFF"] },
   Facebook: { Glyph: FacebookGlyph, fills: ["#FFFFFF", "#0866FF"] },
   Twitch: { Glyph: TwitchGlyph, fills: ["var(--brand-mono)"] },
   Kick: { Glyph: KickGlyph, fills: ["var(--brand-mono)"] },
