@@ -117,7 +117,9 @@ func ClientIP(r *http.Request, p *Proxies) string {
 	if !p.Trusts(r) {
 		return peer
 	}
-	xff := r.Header.Get("X-Forwarded-For")
+	// Join every X-Forwarded-For line: the hop the proxy appended may be on a
+	// later line than the client's own. With one line this is unchanged.
+	xff := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
 	xri := strings.TrimSpace(r.Header.Get("X-Real-IP"))
 	if xff != "" {
 		if i := strings.LastIndexByte(xff, ','); i >= 0 {
