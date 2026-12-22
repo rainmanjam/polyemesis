@@ -61,7 +61,8 @@ type modelFailureHolder interface {
 	HoldOnModelError() bool
 }
 
-// automodQueueDepth bounds the pending action queue.
+// automodQueueDepth bounds the pending action queue, and the model question
+// queue apart from it, so that neither can fill the other.
 //
 // Bounded, and it DROPS when full rather than blocking. Blocking would put a
 // network call on the adapter's read loop, and under a raid -- exactly when
@@ -70,7 +71,7 @@ type modelFailureHolder interface {
 // the model connector uses.
 const automodQueueDepth = 256
 
-// automodJob is one action the matrix permitted.
+// automodJob is one action the matrix permitted, or one question for the model.
 type automodJob struct {
 	// gen is the moderator generation this job was created under. A job from a
 	// superseded generation is discarded rather than performed: the kill switch
@@ -93,6 +94,10 @@ type automodState struct {
 	mod  Moderator
 	gen  uint64
 	jobs chan automodJob
+	// modelJobs is the questions waiting for the model, with their own worker:
+	// a model call takes seconds, and an action must not wait behind it or be
+	// dropped because questions filled the queue.
+	modelJobs chan automodJob
 	// screenJobs is the alert-text screening queue (activity.go), with its own
 	// worker, apart from jobs.
 	screenJobs chan screenJob
@@ -119,13 +124,14 @@ func (h *Hub) SetModerator(m Moderator) {
 			mod:        m,
 			gen:        gen,
 			jobs:       make(chan automodJob, automodQueueDepth),
+			modelJobs:  make(chan automodJob, automodQueueDepth),
 			screenJobs: make(chan screenJob, screenQueueDepth),
 			stop:       cancel,
 			done:       make(chan struct{}),
 		}
-		next.wg.Add(1)
-		next.wg.Add(1)
+		next.wg.Add(3)
 		go h.runAutomodWorker(ctx, next)
+		go h.runModelWorker(ctx, next)
 		go h.runScreenWorker(ctx, next)
 	}
 	h.automod = next
@@ -197,16 +203,14 @@ func (h *Hub) checkAutomod(m Message) {
 		h.listUnchecked(m.Platform, m.Account, m.ID, m.Author.ID, uncheckedGateReason, holdDeclined)
 	}
 
-	// The model runs off the read loop, on the worker, so a slow endpoint
-	// cannot stall chat. Queued through the same bounded channel as an action,
-	// so a raid cannot spawn a goroutine per message either.
+	// The model runs off the read loop, on its own worker, so a slow endpoint
+	// cannot stall chat or hold up an action. The queue is bounded, so a raid
+	// cannot spawn a goroutine per message either.
 	if askModel {
 		h.setModelAsked(m.Key(), true)
-		if !h.enqueueAutomod(s, automodJob{
+		if !h.enqueueModel(s, automodJob{
 			gen: s.gen, platform: m.Platform, account: m.Account,
 			msgID: m.ID, authorID: m.Author.ID, signal: signal,
-			// A zero Action marks this as "ask the model", which the worker
-			// tells apart from an action to perform.
 			finding: automod.Finding{Checker: automod.CheckerModel},
 		}) {
 			h.setModelAsked(m.Key(), false)
@@ -325,7 +329,18 @@ func (h *Hub) enqueueAutomod(s *automodState, job automodJob) bool {
 	}
 }
 
-// runAutomodWorker performs queued work, one item at a time.
+func (h *Hub) enqueueModel(s *automodState, job automodJob) bool {
+	select {
+	case s.modelJobs <- job:
+		return true
+	default:
+		h.log.Warn("automod model queue full, not asking about a message",
+			"platform", job.platform)
+		return false
+	}
+}
+
+// runAutomodWorker performs queued actions, one at a time.
 //
 // One worker rather than a pool: these are moderation actions against rate-
 // limited platform APIs, and firing them concurrently is how an account gets
@@ -345,11 +360,25 @@ func (h *Hub) runAutomodWorker(ctx context.Context, s *automodState) {
 			if ctx.Err() != nil {
 				return
 			}
-			if job.finding.Action == "" {
-				h.askModel(ctx, s, job)
-				continue
-			}
 			h.performAutomod(ctx, s, job)
+		}
+	}
+}
+
+// runModelWorker asks the model the queued questions, one at a time. Whatever
+// a verdict permits goes onto the action queue.
+func (h *Hub) runModelWorker(ctx context.Context, s *automodState) {
+	defer s.wg.Done()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case job := <-s.modelJobs:
+			// As in runAutomodWorker: no further calls once cancelled.
+			if ctx.Err() != nil {
+				return
+			}
+			h.askModel(ctx, s, job)
 		}
 	}
 }
