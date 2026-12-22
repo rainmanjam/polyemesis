@@ -414,7 +414,9 @@ export function GoLiveSheet({
         )}
 
         <div className="flex flex-col divide-y divide-border rounded-md border border-border">
-          <div className="grid grid-cols-[1.4fr_1fr_1fr_auto_1fr] gap-3 px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground">
+          {/* Columns from `sm` up. Below that each row is a card, and the cells
+              carry their own labels. */}
+          <div className="hidden grid-cols-[1.4fr_1fr_1fr_auto_1fr] gap-3 px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
             <span>{t("golive.colDestination")}</span>
             <span>{t("golive.colSource")}</span>
             <span>{t("golive.colReadiness")}</span>
@@ -425,7 +427,7 @@ export function GoLiveSheet({
             <div
               key={row.id as unknown as number}
               data-row
-              className="grid grid-cols-[1.4fr_1fr_1fr_auto_1fr] items-center gap-3 px-3 py-2 text-sm"
+              className="flex flex-col gap-2 px-3 py-2 text-sm sm:grid sm:grid-cols-[1.4fr_1fr_1fr_auto_1fr] sm:items-center sm:gap-3"
             >
               <span className="min-w-0">
                 <span className="block truncate font-medium">{row.name}</span>
@@ -435,6 +437,7 @@ export function GoLiveSheet({
                   confirms before a press, and "Main Programme — St…" cannot be
                   confirmed (A90). The tooltip carries the full name on hover. */}
               <span className="min-w-0 break-words text-muted-foreground" title={row.sourceName ?? undefined}>
+                <span className="mr-2 text-xs uppercase tracking-wide sm:hidden">{t("golive.colSource")}</span>
                 {row.sourceName ?? "—"}
               </span>
               <span>
@@ -452,7 +455,10 @@ export function GoLiveSheet({
               {/* What this platform will hear, from the live list: the snapshot
                   carries no tracks, and routing can change while the sheet is
                   open. */}
-              <TrackSummary tracks={liveOf(row.id as unknown as number)?.tracks ?? null} />
+              <span className="flex items-center gap-2 sm:contents">
+                <span className="text-xs uppercase tracking-wide text-muted-foreground sm:hidden">{t("golive.colAudio")}</span>
+                <TrackSummary tracks={liveOf(row.id as unknown as number)?.tracks ?? null} />
+              </span>
               <span className={cn("flex flex-col gap-0.5", p === "failed" && "text-down")}>
                 <span>
                   <Badge variant={CHIP[p].variant}>{t(CHIP[p].key)}</Badge>
