@@ -67,6 +67,12 @@ describe("stream status lines", () => {
     expect(lines([dest(1), failed(2, "Kick")])[1]).toBe("Kick: Key rejected");
   });
 
+  it("says what a destination is doing while its cause is not known yet", () => {
+    const unknown = { cause: "unknown" } as const;
+    expect(lines([dest(1, { name: "Kick", process: { state: "reconnecting" }, reason: unknown })])[1]).toBe("Kick: Reconnecting");
+    expect(lines([dest(1, { name: "Kick", process: { state: "failed" }, reason: unknown })])[1]).toBe("Kick: Failed");
+  });
+
   it("ranks held or failed over reconnecting, and reconnecting over starting", () => {
     expect(lines([starting(1), reconnecting(2), failed(3)])[1]).toBe("D3: Key rejected");
     expect(lines([starting(1), reconnecting(2), held(3)])[1]).toBe("D3: Key rejected");

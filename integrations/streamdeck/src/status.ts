@@ -91,7 +91,12 @@ function problemOf(dest: DestStatus, face: KeyFace, locale: string): Problem | u
     color,
   });
   const issue = face.issues?.[0];
-  if (issue) return found(ISSUE_RANK.indexOf(issue.kind), issue.key, issue.vars, TONE_COLOURS[issue.tone] ?? WHITE);
+  if (issue) {
+    // "Kick: Unknown" says nothing: until the cause is known, the line says what the destination is doing.
+    const unknown = issue.key === "streamdeck.reason.unknown" && issue.state !== undefined;
+    const [key, vars] = unknown ? [issue.state!, issue.stateVars] : [issue.key, issue.vars];
+    return found(ISSUE_RANK.indexOf(issue.kind), key, vars, TONE_COLOURS[issue.tone] ?? WHITE);
+  }
   if (face.warning) return found(AFTER_ISSUES, face.warning, undefined, AMBER);
   switch (face.label) {
     case "streamdeck.state.starting":
