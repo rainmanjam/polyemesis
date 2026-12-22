@@ -326,7 +326,7 @@ const DIAL_OPS = [
   #deck button.dk-r:not(:disabled):active { background: var(--color-line); }
   #deck button.dk-r:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   #deck .dk-r .n { display: flex; flex-direction: column; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #deck .dk-r .pf { color: var(--color-muted); font-size: 0.6875rem; line-height: 1.15; }
+  #deck .dk-r .pf { color: var(--color-muted); font-size: 0.75rem; line-height: 1.15; }
   #deck .dk-r .d { color: var(--color-muted); min-width: 0; }
   #deck .dk-r .c { color: var(--color-muted); border: 1px solid var(--color-line-strong); border-radius: 2px; padding: 2px 6px; line-height: 1.2; }
   #deck .dk-r .c.hold { color: var(--color-fg); }
@@ -407,11 +407,11 @@ const DIAL_OPS = [
     #deck .dk-log ol { min-height: 200px; }
   }
   /* The legend's own height also moves a little as the show changes row text (a description wraps in one
-     state and not in another): measured over a full show, 524-533px at 390, 650-696px at 320. The floors are
+     state and not in another): measured with every destination off, 552px at 390, 710px at 320 (a platform line under a name included). The floors are
      the tallest state plus ~25px, per width band. From 521px up (where the log has its fixed height and rows no
      longer wrap) it never moves: measured 397-424px, constant, at 521, 540, 599, 650, 700 and 767, so there is no floor there. */
-  @media (max-width: 359px) { #deck .dk-acts { min-height: 720px; } }
-  @media (min-width: 360px) and (max-width: 389px) { #deck .dk-acts { min-height: 600px; } }
-  @media (min-width: 390px) and (max-width: 429px) { #deck .dk-acts { min-height: 560px; } }
-  @media (min-width: 430px) and (max-width: 520px) { #deck .dk-acts { min-height: 550px; } }
+  @media (max-width: 359px) { #deck .dk-acts { min-height: 740px; } }
+  @media (min-width: 360px) and (max-width: 389px) { #deck .dk-acts { min-height: 630px; } }
+  @media (min-width: 390px) and (max-width: 429px) { #deck .dk-acts { min-height: 580px; } }
+  @media (min-width: 430px) and (max-width: 520px) { #deck .dk-acts { min-height: 570px; } }
 </style>
