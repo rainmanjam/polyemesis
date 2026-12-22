@@ -8,6 +8,8 @@ its first tagged release.
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-23
+
 ### Added
 
 - A destination that fails is now announced on every page of the console, with
