@@ -41,6 +41,16 @@ describe("stream status lines", () => {
     expect(lines([tail])).toEqual(["0 of 1 live", "D1: Airing delay tail"]);
   });
 
+  it("never says Off while a stopped destination is still sending", () => {
+    const stopping = dest(1, { enabled: false, transitioning: true });
+    expect(lines([stopping, dest(2, { enabled: false, process: null })])).toEqual(["1 of 1 live", ""]);
+  });
+
+  it("counts an emoji as two characters wide, so the cause still fits", () => {
+    const f = statusFeedback({ destinations: [failed(1, "🎮🎮🎮🎮🎮🎮🎮🎮🎮🎮🎮🎮")] }, undefined, undefined, "en");
+    expect(f.detail.value).toMatch(/^🎮{4,6}…: Key rejected$/u);
+  });
+
   it("counts only the chosen programme's destinations", () => {
     expect(lines([dest(1), failed(2), dest(3, { sourceId: 2 })], 2)).toEqual(["1 of 1 live", ""]);
   });
@@ -197,6 +207,16 @@ describe("stream status on the deck", () => {
     await rt.tick();
     expect(calls.slice(2)[0]).toBe(LAYOUT);
     expect(calls).toHaveLength(4);
+  });
+
+  it("reads and paints as it appears, without waiting for the clock", async () => {
+    const { rt } = runtimeFor(ROUTES);
+    rt.configure(PAIRED);
+    await rt.verify();
+    const n = statusSurface();
+    rt.appear(n.s);
+    await expect.poll(() => n.calls.length).toBe(2);
+    expect(n.last().summary.value).toBe("2 of 2 live");
   });
 
   it("holds feedback back until the layout is set", async () => {

@@ -113,7 +113,7 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
 
 function register(a: Action<JsonObject>, kind: SurfaceKind, raw: Record<string, unknown>): void {
   rt().remove(a.id);
-  rt().add(surfaceFor(a, kind, keySettings(raw)));
+  rt().appear(surfaceFor(a, kind, keySettings(raw)));
 }
 
 /**

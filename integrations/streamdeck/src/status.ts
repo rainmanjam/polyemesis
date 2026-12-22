@@ -30,8 +30,8 @@ const AMBER = "#FBBF24";
 const RED = "#F87171";
 const BLUE = "#93C5FD";
 
-/** How many narrow characters fit the bar at a type size. A CJK character takes two. */
-const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/;
+/** How many narrow characters fit the bar at a type size. A CJK character or an emoji takes two. */
+const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]|\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const width = (s: string) => Array.from(s).reduce((n, c) => n + (WIDE.test(c) ? 2 : 1), 0);
 // Budgeted for wide letters (Cyrillic, capitals): an underestimate would let the layout cut the cause.
 const DETAIL = { size: 14, fits: 27 };
@@ -105,8 +105,8 @@ function problemOf(dest: DestStatus, face: KeyFace, locale: string): Problem | u
   }
 }
 
-/** Switched on, or switched off and still airing its delayed tail. */
-const onAir = (d: DestStatus) => d.enabled || d.delay?.phase === "draining";
+/** Switched on, or switched off and still sending: until its process has gone, or while its delayed tail airs. */
+const onAir = (d: DestStatus) => d.enabled || d.transitioning === true || d.delay?.phase === "draining";
 
 /**
  * Both lines, from one programme's status and the sampler's last answer (absent when the token may not

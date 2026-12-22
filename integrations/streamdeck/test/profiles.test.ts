@@ -9,7 +9,7 @@ import { PROFILES, pageFolder, profileFiles } from "../scripts/profiles.mjs";
 
 const plugin = join(dirname(fileURLToPath(import.meta.url)), "..", "com.polyemesis.streamdeck.sdPlugin");
 const manifest = JSON.parse(readFileSync(join(plugin, "manifest.json"), "utf8")) as {
-  Actions: { UUID: string; Name: string; Controllers: string[] }[];
+  Actions: { UUID: string; Name: string; Controllers: string[]; States: object[] }[];
   Profiles?: { Name: string; DeviceType: number; Readonly: boolean; AutoInstall: boolean; DontAutoSwitchWhenInstalled: boolean }[];
 };
 
@@ -104,7 +104,8 @@ describe("bundled profiles", () => {
           expect(declared!.Controllers).toContain(c.Type);
           expect(a.Name).toBe(declared!.Name);
           // No title, colour or font of its own: the plugin draws the face and sets the title.
-          expect([a.Settings, a.State, a.States]).toEqual([{}, 0, [{}]]);
+          // One entry per state the action declares, as every profile Elgato ships has.
+          expect([a.Settings, a.State, a.States]).toEqual([{}, 0, declared!.States.map(() => ({}))]);
         }
       }
     });

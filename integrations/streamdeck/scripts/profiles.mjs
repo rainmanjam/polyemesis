@@ -125,13 +125,15 @@ function zip(entries) {
 
 /** The files to commit, by name. Each action's display name comes from the manifest. */
 export function profileFiles() {
-  const names = new Map(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).Actions.map((a) => [a.UUID, a.Name]));
-  // No title, image or colour of the profile's own: each would cover what the plugin draws.
+  const actions = new Map(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).Actions.map((a) => [a.UUID, a]));
+  // One entry per declared state, as in Elgato's own. No title, image or colour of the profile's own:
+  // each would cover what the plugin draws.
   const place = (cells) =>
     Object.fromEntries(
       Object.entries(cells).map(([at, short]) => {
         const UUID = `${PLUGIN}.${short}`;
-        return [at, { Name: names.get(UUID), Settings: {}, State: 0, States: [{}], UUID }];
+        const { Name, States } = actions.get(UUID);
+        return [at, { Name, Settings: {}, State: 0, States: States.map(() => ({})), UUID }];
       }),
     );
   return new Map(

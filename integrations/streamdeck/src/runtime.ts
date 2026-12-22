@@ -372,6 +372,12 @@ export class Runtime {
     }
   }
 
+  /** A surface coming on screen. The Infobar has no picture of its own to start from, so it is read at once. */
+  appear(surface: Surface): void {
+    this.add(surface);
+    if (surface.kind === "status" && this.client) void this.tick();
+  }
+
   private hasKind(kind: SurfaceKind): boolean {
     for (const s of this.surfaces.values()) if (s.kind === kind) return true;
     return false;
