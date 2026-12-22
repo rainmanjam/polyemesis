@@ -14,7 +14,7 @@
 import { whenNear } from "../lazy";
 import { whileVisible, type MotionGate } from "../motion";
 import {
-  HOLD_MS, HOLD_SECONDS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, keyDesc, logFor, takeOver,
+  HOLD_MS, HOLD_SECONDS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, keyDesc, keyName, logFor, takeOver,
   type Action, type DeckStore, type LogRow,
 } from "./state";
 
@@ -26,7 +26,6 @@ const TICK_MS = 100;
 const SETTLE_MS = 1300;
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
-const SVG = "http://www.w3.org/2000/svg";
 
 export function initDeck(root: HTMLElement, gate: MotionGate): () => void {
   const store = createStore(REST);
@@ -50,7 +49,6 @@ export function initDeck(root: HTMLElement, gate: MotionGate): () => void {
 
   const renderLog = () => {
     if (!logEl) return;
-    const marks = new Set(KEYS.map((k) => k.platform).filter(Boolean));
     logEl.replaceChildren(
       ...rows.slice(0, LOG_ROWS).map((e) => {
         const li = document.createElement("li");
@@ -63,16 +61,6 @@ export function initDeck(root: HTMLElement, gate: MotionGate): () => void {
         v.textContent = e.verb;
         const m = document.createElement("span");
         m.className = "m";
-        if (e.platform && marks.has(e.platform)) {
-          const svg = document.createElementNS(SVG, "svg");
-          svg.setAttribute("class", "mk");
-          svg.setAttribute("aria-hidden", "true");
-          svg.setAttribute("focusable", "false");
-          const use = document.createElementNS(SVG, "use");
-          use.setAttribute("href", `#deck-mk-${e.platform}`);
-          svg.append(use);
-          m.append(svg);
-        }
         m.append(`${e.what} `);
         const i = document.createElement("i");
         i.textContent = e.res;
@@ -186,7 +174,7 @@ export function initDeck(root: HTMLElement, gate: MotionGate): () => void {
       const text = keyDesc(s, i);
       const d = b.querySelector("[data-desc]");
       if (d) d.textContent = text;
-      b.setAttribute("aria-label", `${KEYS[i].name}, ${KEYS[i].kind === "hold" ? `hold ${HOLD_SECONDS} seconds` : "tap"}. ${text}`);
+      b.setAttribute("aria-label", `${keyName(i)}, ${KEYS[i].kind === "hold" ? `hold ${HOLD_SECONDS} seconds` : "tap"}. ${text}`);
     });
     dialRows.forEach((row) => {
       const dial = Number(row.dataset.dial) as 0 | 1;

@@ -1,10 +1,9 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { FACE, destinationLayout, displayName } from "../../../../../integrations/streamdeck/src/keyImage.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { stopTitle, titleFor } from "../../../../../integrations/streamdeck/src/render.js";
 import type { KeyFace } from "../../../../../integrations/streamdeck/src/keyFace.js";
-import { DESTS, REST, type DestState, type DeckState } from "./state";
-import { TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
-import { drawKey, glyphPath, keyFace, layoutFor, setTiles, tileFor, titleLines } from "./faces";
+import { DESTS, REST, platformNote, type DestState, type DeckState } from "./state";
+import { KEY_COLOURS, SHADE_SLOPE, SHADE_TOP, TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
+import { drawKey, keyFace, setTiles, tileFor, titleLines } from "./faces";
 
 const STATES: DestState[] = ["off", "starting", "live", "failed"];
 const withDest = (i: number, st: DestState): DeckState => ({ ...REST, dests: REST.dests.map((d, j) => (j === i ? st : d)) as DeckState["dests"] });
@@ -12,12 +11,10 @@ const withDest = (i: number, st: DestState): DeckState => ({ ...REST, dests: RES
 describe("destination keys", () => {
   for (const [i, d] of DESTS.entries()) {
     for (const st of STATES) {
-      it(`${d.platform} ${st}: the layout is the plugin's destinationLayout, from the plugin's own title`, () => {
+      it(`${d.platform} ${st}: the face carries the destination, and reads as the plugin's own title`, () => {
         const face = keyFace(withDest(i, st), 3 + i);
         expect(face.mark).toEqual({ platform: d.platform, name: d.name });
-        const lines = titleFor(face, "en").split("\n");
-        expect(titleLines(face)).toEqual(lines);
-        expect(layoutFor(face)).toEqual(destinationLayout(face.tone, { platform: d.platform, name: d.name }, lines.length));
+        expect(titleLines(face)).toEqual(titleFor(face, "en").split("\n"));
       });
     }
   }
@@ -30,14 +27,6 @@ describe("destination keys", () => {
     expect(titleFor(keyFace(withDest(1, "failed"), 4), "en")).toBe("Failed\nTimed out");
   });
 
-  it("X's key leaves the name off (the mark is the name) and Club TV's keeps it", () => {
-    expect(layoutFor(keyFace(REST, 7)).name).toBeUndefined();
-    expect(layoutFor(keyFace(REST, 3)).name?.text).toBe(displayName({ platform: "youtube", name: "Club TV" }));
-  });
-
-  it("every platform has a mark path to draw", () => {
-    for (const d of DESTS) expect(glyphPath(layoutFor(keyFace(REST, 3 + DESTS.indexOf(d))))).toMatch(/^M/);
-  });
 });
 
 describe("control keys", () => {
@@ -113,10 +102,6 @@ function recorder(widthOf: (font: string) => number = () => 10): Recorder {
 const rgbOf = (c: readonly number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
 describe("drawKey", () => {
-  beforeAll(() => {
-    // jsdom has no Path2D; the mark's path is drawn, not read back.
-    (globalThis as unknown as { Path2D: unknown }).Path2D = class {};
-  });
   afterEach(() => setTiles({}));
 
   const drawDest = (i: number, st: DestState) => {
@@ -126,19 +111,29 @@ describe("drawKey", () => {
     return { rec, face };
   };
 
-  it("a destination key draws the name its layout says, in the layout's ink, then the plugin's title lines", () => {
-    for (const st of STATES) {
-      const { rec, face } = drawDest(0, st);
-      const layout = layoutFor(face);
-      expect(rec.texts[0]).toMatchObject({ text: layout.name?.text, fillStyle: rgbOf(layout.ink) });
-      expect(rec.texts.slice(1).map((t) => t.text)).toEqual(titleLines(face));
+  /* What is written on each destination key: the name, then the platform only where the name does not say it. */
+  const HEADS = [["Club TV", "YouTube"], ["Twitch"], ["Kick"], ["Club page", "Facebook"], ["X"]];
+
+  it("a destination key draws its name, the platform where needed, then the plugin's title lines, with no image or logo", () => {
+    for (const [i] of DESTS.entries()) {
+      for (const st of STATES) {
+        const { rec, face } = drawDest(i, st);
+        expect(rec.texts.map((t) => t.text)).toEqual([...HEADS[i], ...titleLines(face)]);
+        expect(rec.texts.every((t) => t.fillStyle === rgbOf(TITLE_COLOURS[face.tone as keyof typeof TITLE_COLOURS]))).toBe(true);
+        expect(rec.images).toEqual([]);
+      }
     }
   });
 
-  it("a destination whose layout has no name (X) draws only its title", () => {
-    const { rec, face } = drawDest(4, "live");
-    expect(layoutFor(face).name).toBeUndefined();
-    expect(rec.texts.map((t) => t.text)).toEqual(titleLines(face));
+  it("the platform line is left off whenever the name already says the platform, whatever its case", () => {
+    expect(platformNote("Our TWITCH channel", "twitch")).toBeUndefined();
+    expect(platformNote("Club TV", "youtube")).toBe("YouTube");
+  });
+
+  it("the platform line is smaller than the name", () => {
+    const { rec } = drawDest(0, "live");
+    const px = (font: string) => Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1]);
+    expect(px(rec.texts[1].font)).toBeLessThan(px(rec.texts[0].font));
   });
 
   it("a failed destination draws its cause under its state, in the plugin's title colour, on a tile that is not the live one", () => {
@@ -147,9 +142,9 @@ describe("drawKey", () => {
     expect(failed.rec.texts.map((t) => t.text).slice(-2)).toEqual(["Failed", "Timed out"]);
     expect(failed.rec.texts.at(-1)?.fillStyle).toBe(rgbOf(TITLE_COLOURS.error));
     expect(live.rec.texts.at(-1)?.fillStyle).toBe(rgbOf(TITLE_COLOURS.live));
-    const fl = layoutFor(failed.face);
     // The first two stops are the tile's own gradient; the rest are the LCD falloff.
-    expect(failed.rec.stops.slice(0, 2)).toEqual([[0, rgbOf(fl.tileTop)], [1, rgbOf(fl.tileBottom)]]);
+    const stop = (k: number) => rgbOf(KEY_COLOURS.error.map((v: number) => Math.min(255, Math.round(v * k))));
+    expect(failed.rec.stops.slice(0, 2)).toEqual([[0, stop(SHADE_TOP)], [1, stop(SHADE_TOP - SHADE_SLOPE)]]);
     expect(failed.rec.stops.slice(0, 2)).not.toEqual(live.rec.stops.slice(0, 2));
   });
 
@@ -202,7 +197,7 @@ describe("drawKey", () => {
   it("a title wider than the key is drawn smaller until it fits, and never below the floor", () => {
     const px = (font: string) => Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1]);
     const KEY = 256;
-    const SCALE_ = KEY / FACE;
+    const SCALE_ = KEY / 144;
     const fits = recorder((f) => px(f) * 8); // 8 em wide: only a smaller size fits
     drawKey(fits.ctx, keyFace(REST, 0));
     const fitted = px(fits.texts[0].font);
