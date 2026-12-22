@@ -196,6 +196,16 @@ describe("stream status on the deck", () => {
     expect(refused.last().summary.value).toBe("Token refused");
   });
 
+  it("puts a server's own words on a key, never the network library's", async () => {
+    const titleWhen = async (route: Route) => {
+      const key = surface("d", "destination", { destinationId: 1 });
+      await deck({ ...ROUTES, "GET /api/v1/status": route }, key);
+      return key.titles.at(-1)!.replace(/\s+/g, " ");
+    };
+    expect(await titleWhen(() => new Error("connect ECONNREFUSED 127.0.0.1:8080"))).toBe("Unreachable");
+    expect(await titleWhen(json(500, { error: "db locked" }))).toContain("db locked");
+  });
+
   it("sets the layout before any feedback, on every appear, and repaints after it", async () => {
     const { rt, s, calls } = await deck(ROUTES);
     expect(calls[0]).toBe(LAYOUT);

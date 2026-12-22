@@ -1,4 +1,4 @@
-import { ApiError, PolyemesisClient, type Transport } from "./api.js";
+import { ApiError, PolyemesisClient, type ApiErrorKind, type Transport } from "./api.js";
 import type { StreamDeckKey } from "./keys.js";
 import { ConfigError, dumpSecondsValid, parseServerUrl, requireToken, type GlobalSettings, type KeySettings } from "./config.js";
 import { t } from "./i18n.js";
@@ -972,7 +972,9 @@ export class Runtime {
   private unavailableFace(scopeErr?: ApiError): KeyFace {
     const err = scopeErr ?? this.connectionError;
     if (!err) return { tone: "error", label: "streamdeck.auth.unreachable" };
-    return { tone: "error", label: authKeyFor(err), detail: err.message };
+    // Only the server's own sentence goes on a key: a failed connection's message is the network library's
+    // ("connect ECONNREFUSED ..."), and the inspector's connection test shows it.
+    return { tone: "error", label: authKeyFor(err), ...(NOT_THE_SERVERS_WORDS.has(err.kind) ? {} : { detail: err.message }) };
   }
 
   private async paintFace(s: Surface, face: KeyFace): Promise<void> {
@@ -1748,6 +1750,9 @@ export class Runtime {
     }
   }
 }
+
+/** Failures whose message was not written by the server. */
+const NOT_THE_SERVERS_WORDS = new Set<ApiErrorKind>(["unreachable", "untrusted", "malformed"]);
 
 /** The poll a key's settings describe, or undefined when they do not describe one yet. */
 export function pollSpecOf(s: Surface): { question: string; options: string[]; durationSeconds: number } | undefined {

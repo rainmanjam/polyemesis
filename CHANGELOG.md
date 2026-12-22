@@ -59,6 +59,8 @@ its first tagged release.
   attempt, until video or audio is really moving, as the console does.
 - A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
   failure is unknown. The line is in the key's settings.
+- When the server cannot be reached, Stream Deck keys say **Unreachable** without
+  the network error's text.
 - The Stream Deck track gain dial no longer loses a click after a level has been
   saved.
 - The Stream Deck **Go live** key gave up after 5 seconds, so with
