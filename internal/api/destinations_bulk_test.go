@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -221,7 +222,8 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	if n != 3 {
 		t.Fatalf("this test's literal floor assumes 3 destinations, got %d", n)
 	}
-	if got := timed("/api/v1/destinations/start-all"); got < want {
+	startTook := timed("/api/v1/destinations/start-all")
+	if got := startTook; got < want {
 		t.Errorf("starting %d destinations took %v, want at least %v. The starts are "+
 			"NOT being paced: %d children spawning inside one scheduler tick contend "+
 			"with the ingest that is already running, and the same connections arrive "+
@@ -249,22 +251,49 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	// Zero gaps is exact and does not move with the speed of the box -- and,
 	// unlike a ceiling derived from bulkStartPacing, it does not shrink when the
 	// interval does.
-	timed("/api/v1/destinations/stop-all")
+	// A stop-all still running after 3s is waiting on something, and by the
+	// time the comparison below fails it has stopped. So look while it is.
+	var during atomic.Pointer[string]
+	snapshot := time.AfterFunc(3*time.Second, func() {
+		buf := make([]byte, 1<<20)
+		var ours []string
+		for _, g := range strings.Split(string(buf[:runtime.Stack(buf, true)]), "\n\n") {
+			if strings.Contains(g, "polyemesis/internal/") {
+				ours = append(ours, g)
+			}
+		}
+		all := strings.Join(ours, "\n\n")
+		during.Store(&all)
+	})
+	stopTook := timed("/api/v1/destinations/stop-all")
+	snapshot.Stop()
 	if got := gaps.Load(); got != 0 {
 		t.Errorf("stop-all left %d pacing gaps between %d destinations, want 0. Stops "+
 			"are deliberately not paced -- there is nothing for a gap to spread out.", got, n)
 	}
 
-	// AND NO OTHER WAIT EITHER, which catches a delay that bypasses bulkPause --
-	// a stray time.Sleep or timer in the stop path. Inside a synctest bubble the
-	// clock is fake: it moves only when something waits on it, so what it reads
-	// afterwards is the time stop-all spent waiting and nothing else. A slow
-	// disk or a busy machine adds nothing, and a sleep of any length adds
-	// itself.
+	// AND RELATIVE TO START-ALL, which catches a wait of any kind in the live
+	// stop path: a lock, a child or the store, as well as a sleep. The same rows
+	// and the same engine, less start-all's (n-1) gaps.
 	//
-	// This replaced "stop-all must be quicker than the paced start-all", which a
-	// windows-latest runner failed at 11.9s and 12.5s with no gap taken: two
-	// wall clocks compared measure the box.
+	// A windows-latest runner has failed this twice, at 11.9s and 12.5s with no
+	// gap taken, and the cause is NOT KNOWN: start-all's own work in those runs
+	// was under 2s, so a slow box does not explain it. It is left able to fail,
+	// and prints where the request was when it does.
+	if stopTook >= startTook {
+		where := "not captured"
+		if p := during.Load(); p != nil {
+			where = *p
+		}
+		t.Errorf("stop-all took %v, at least as long as the paced start-all (%v) over the "+
+			"same %d destinations: something in the stop path is waiting. Goroutines 3s in:\n%s",
+			stopTook, startTook, n, where)
+	}
+
+	// AND NO SLEEP, HOWEVER SHORT, which the comparison above cannot see: a
+	// stray time.Sleep or timer in the stop walk. Inside a synctest bubble the
+	// clock is fake and moves only when something waits on it, so what it reads
+	// afterwards is the time stop-all spent sleeping and nothing else.
 	//
 	// THE MANAGER IS STOPPED FIRST. The database has one connection, and a
 	// background loop outside the bubble handing it to a request inside one is
