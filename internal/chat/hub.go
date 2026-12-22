@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math/rand"
 	"runtime/debug"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -83,7 +84,14 @@ type Hub struct {
 	seenRing []string
 	seenAt   int
 
-	pending  []db.ChatMessage
+	pending []db.ChatMessage
+	// flushing is the batch being written, and gone the rows of it that were
+	// removed meanwhile: a delete that overtakes the insert finds no row, so
+	// flush deletes them again afterwards. Both are empty between flushes,
+	// which bounds gone by one batch. There is only ever one flush at a time
+	// (the background loop, then Close once it has exited).
+	flushing []db.ChatMessage
+	gone     map[storedKey]struct{}
 	dropped  int64
 	stored   int64
 	deduped  int64
@@ -512,9 +520,9 @@ func (h *Hub) Close() {
 	}
 	h.stopOnce.Do(func() { close(h.stop) })
 	h.wg.Wait()
-	// The automod worker is not in h.wg -- it belongs to a generation that
-	// outlives individual adapters -- so it is stopped explicitly. Without this
-	// every closed Hub leaves one goroutine blocked on a channel forever.
+	// The automod workers are not in h.wg -- they belong to a generation that
+	// outlives individual adapters -- so they are stopped explicitly. Without this
+	// every closed Hub leaves goroutines blocked on a channel forever.
 	h.closeAutomod()
 	// One last flush after the adapters are done: the messages from the final
 	// seconds of a broadcast are the ones somebody scrolls back to.
@@ -581,6 +589,9 @@ func (h *Hub) retract(r *runner, messageID string) {
 		return m.ID == messageID && m.Platform == r.platform && m.Account == r.account
 	})
 	h.retracted += int64(n)
+	h.unqueue(func(m db.ChatMessage) bool {
+		return m.MessageID == messageID && m.Platform == r.platform && m.Account == r.account
+	})
 	h.mu.Unlock()
 
 	h.removeStored(r.platform, r.account, messageID)
@@ -614,6 +625,16 @@ func (h *Hub) retractUser(r *runner, authorID string) {
 		return true
 	})
 	h.retracted += int64(len(ids))
+	// The same ids, so what is kept out of the database is what was retracted.
+	if len(ids) > 0 {
+		removed := make(map[string]bool, len(ids))
+		for _, id := range ids {
+			removed[id] = true
+		}
+		h.unqueue(func(m db.ChatMessage) bool {
+			return removed[m.MessageID] && m.Platform == r.platform && m.Account == r.account
+		})
+	}
 	h.mu.Unlock()
 
 	for _, id := range ids {
@@ -663,6 +684,28 @@ func (h *Hub) forgetHistory(drop func(Message) bool) int {
 	h.histN = len(kept)
 	h.histAt = len(kept) % len(h.history)
 	return removed
+}
+
+// storedKey is a message as the durable scrollback identifies it.
+type storedKey struct {
+	platform           db.Platform
+	account, messageID string
+}
+
+// unqueue keeps removed messages out of the database: those still waiting are
+// dropped, and those in the batch being written are noted for flush to delete.
+// Caller holds h.mu.
+func (h *Hub) unqueue(removed func(db.ChatMessage) bool) {
+	h.pending = slices.DeleteFunc(h.pending, removed)
+	for _, m := range h.flushing {
+		if !removed(m) {
+			continue
+		}
+		if h.gone == nil {
+			h.gone = map[storedKey]struct{}{}
+		}
+		h.gone[storedKey{m.Platform, m.Account, m.MessageID}] = struct{}{}
+	}
 }
 
 // removeStored deletes one message from the durable scrollback, when the store
@@ -1192,6 +1235,7 @@ func (h *Hub) flush() {
 	}
 	batch := h.pending
 	h.pending = nil
+	h.flushing = batch
 	h.mu.Unlock()
 
 	n, err := h.store.AppendChatMessages(batch)
@@ -1201,7 +1245,13 @@ func (h *Hub) flush() {
 	if err != nil {
 		h.dropped += int64(len(batch) - n)
 	}
+	gone := h.gone
+	h.flushing, h.gone = nil, nil
 	h.mu.Unlock()
+
+	for k := range gone {
+		h.removeStored(k.platform, k.account, k.messageID)
+	}
 
 	if err != nil {
 		h.log.Warn("chat history not persisted", "messages", len(batch), "err", err)
