@@ -1,5 +1,6 @@
 import { platformName } from "@/lib/platforms";
 import { useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
 import { Copy, KeyRound, Loader2, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -257,6 +258,7 @@ export function OverlayEditor({
     name !== overlay.name ||
     JSON.stringify(platforms) !== JSON.stringify(overlay.platforms) ||
     JSON.stringify(style) !== JSON.stringify(overlay.style);
+  useUnsavedChanges(dirty);
 
   const save = async () => {
     setSaving(true);

@@ -8,6 +8,15 @@ its first tagged release.
 
 ## [Unreleased]
 
+### Added
+
+- A destination that fails is now announced on every page of the console, with
+  a mark on the browser tab. A sound and a browser notification can be turned on
+  under Automation → Alerts; both are off to start with.
+- The Go live sheet says when recording is off, with a switch to turn it on.
+- Recordings has the clip link the Library has.
+- Routing and most Settings forms ask before unsaved changes are discarded.
+
 ### Changed
 
 - **Stream Deck destination keys no longer draw platform logos.** The key shows
@@ -15,6 +24,39 @@ its first tagged release.
   in plain text when the name does not already contain it. The neutral
   transmitter for custom RTMP destinations is gone too, and the plugin no
   longer ships the Simple Icons marks or their licence notice.
+- The Go live sheet stacks each destination as a card on phones.
+- On touch screens the chat delete button has a 24px target.
+
+### Security
+
+- An unreadable sign-in request now counts against the address that sent it, so
+  one client can no longer use up the sign-in budget every address shares.
+- Sign-in takes as long to refuse an unknown username as a wrong password.
+- The client address used for sign-in limits and the audit log is read from
+  every `X-Forwarded-For` line, not only the first.
+- The CUDA and VAAPI images set `/data` to 0750, as the default image does.
+
+### Fixed
+
+- A long file-destination recording could be deleted or offloaded while it was
+  still being written, by the size limit, the age limit or the delete button.
+- Reopening the destination dialog could save a destination onto the programme
+  chosen the time before.
+- Chat messages removed by a moderator or a platform could still be written to
+  the saved history.
+- A slow AI moderation model no longer delays or drops moderation actions.
+- File destinations are held, along with the recorder, while free space is below
+  the floor, and start again when space is freed.
+- A level change no longer drops a delayed destination's buffer when no FFmpeg is
+  running behind it, and a destination still filling its delay counts as in use,
+  so a Facebook key is no longer renewed under it.
+- Delayed and held destinations are no longer restarted when the incoming audio
+  is first detected.
+- Chat catches up, removals included, after the console's connection drops.
+- Clearing the MQTT password no longer discards other unsaved Pipeline edits.
+- Closing the browser during a platform token refresh no longer risks
+  disconnecting the account.
+- Facebook comments posted within the same second are no longer missed.
 
 ## [0.18.4] — 2026-12-10
 

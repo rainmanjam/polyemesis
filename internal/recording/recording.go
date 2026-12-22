@@ -52,6 +52,8 @@ type Manager struct {
 	// Nil means "not wired up", and Delete then falls back to recording.enabled.
 	// See WithRecorderProbe.
 	recorderRunning func() bool
+	// writerProbe names the files running writers hold open. See SetWriterProbe.
+	writerProbe atomic.Pointer[func() []string]
 
 	storageMu sync.Mutex
 	storage   StorageState
@@ -686,8 +688,7 @@ func (m *Manager) Sweep(s db.RecordingSettings) (bool, error) {
 	// recorder is still appending to, while the size branch four lines below
 	// protected it only by array position ("the last element of recs"), a
 	// heuristic that happened to work but never named what it was protecting.
-	// Neither branch actually asks the recorder which file is open -- that
-	// process is owned by another package and does not report it here -- so
+	// Neither branch had a way to ask which file the recorder had open, so
 	// both now derive the same identity from the index (latest start time)
 	// through one shared helper, instead of one branch remembering a rule the
 	// other never got.
@@ -703,6 +704,9 @@ func (m *Manager) Sweep(s db.RecordingSettings) (bool, error) {
 	// a human naming one file that started days ago is owed the deletion, and
 	// refusing it for ever is how an archive stops being manageable.
 	live[newestSegmentName(recs)] = true
+	// The window cannot see a file destination that has been writing for longer
+	// than one segment. See writing.go.
+	m.protectWritten(live, recs, time.Now())
 
 	if s.MaxAgeHours > 0 {
 		recs, deleted = m.sweepAge(recs, live, s.MaxAgeHours)
@@ -786,9 +790,10 @@ const liveSegmentSlack = 2 * time.Minute
 // liveWindow is how long ago a segment can have started and still be one a
 // recorder is holding open.
 //
-// A recorder rolls over every segmentSeconds, so every file open anywhere on
-// this install started within one segment length of now, whatever the index
-// says and however many recorders there are.
+// A recorder rolls over every segmentSeconds, so every file a RECORDER has open
+// started within one segment length of now, whatever the index says and however
+// many recorders there are. A file destination does not roll over, so this says
+// nothing about its output; see writing.go.
 //
 // A zero length is not a licence to protect nothing: it means the caller passed
 // a settings struct that never went through the store (Validate refuses
@@ -877,11 +882,11 @@ func (m *Manager) destinationOutput(name string) (string, error) {
 // beside it were written.
 //
 // This remains an inference from the index rather than a query of the
-// recorder's open file handles: that process belongs to another package and
-// this one has no channel to ask it. The window is what makes the inference
-// safe in the direction that matters -- it can protect a segment that has just
-// been closed, which costs one segment of retention headroom, and it cannot
-// miss one that is open.
+// recorder's open file handles. The window is what makes the inference safe for
+// the recorder -- it can protect a segment that has just been closed, which
+// costs one segment of retention headroom, and it cannot miss one of the
+// recorder's that is open. It does miss a file destination that has been writing
+// for longer than a segment; writing.go covers that.
 func liveSegments(recs []db.Recording, window time.Duration, now time.Time) map[string]bool {
 	cutoff := now.Add(-window)
 	live := map[string]bool{}
@@ -895,8 +900,8 @@ func liveSegments(recs []db.Recording, window time.Duration, now time.Time) map[
 
 // LiveSet names the segments a recorder may still be writing: every segment
 // that started within one segment length plus slack, and the newest one
-// unconditionally. It is the same inference Sweep protects with, exported so
-// offload never uploads a file retention would not touch either.
+// unconditionally. It is the index-only half of what Sweep protects with;
+// offload uses Manager.LiveSet, which adds the files still being written.
 func LiveSet(recs []db.Recording, segmentSeconds int, now time.Time) map[string]bool {
 	live := liveSegments(recs, liveWindow(segmentSeconds), now)
 	if n := newestSegmentName(recs); n != "" {
@@ -1006,8 +1011,8 @@ type liveSegmentError struct{ dest string }
 func (e liveSegmentError) Error() string {
 	if e.dest != "" {
 		return fmt.Sprintf("file destination %q may still be writing this file; stop that "+
-			"destination (or wait until the file is older than one recording segment length), "+
-			"and then delete it", e.dest)
+			"destination, then delete it once the file has gone two minutes without changing "+
+			"and is older than one recording segment length", e.dest)
 	}
 	return "the recorder is still writing this segment; turn recording off, or wait for it to " +
 		"roll over into the next file, and then delete it"
@@ -1067,7 +1072,13 @@ func (m *Manager) Delete(id int64) error {
 	if m.recorderRunning != nil {
 		recorderLive = m.recorderRunning()
 	}
-	if liveSegments(recs, liveWindow(segSeconds), time.Now())[r.Filename] {
+	// held and the recent-modification test are for the long file destination
+	// output the window has lost sight of; see writing.go. They only widen what
+	// counts as live: the recording-off exemption below still applies to a
+	// recorder's own segment, unless a writer reports it.
+	now := time.Now()
+	held := m.reportedWriting()[r.Filename]
+	if held || liveSegments(recs, liveWindow(segSeconds), now)[r.Filename] || m.modifiedRecently(r.Filename, now) {
 		dest, err := m.destinationOutput(r.Filename)
 		if err != nil {
 			return err
@@ -1075,7 +1086,7 @@ func (m *Manager) Delete(id int64) error {
 		if dest != "" {
 			return fmt.Errorf("cannot delete %s: %w", r.Filename, liveSegmentError{dest: dest})
 		}
-		if recorderLive || !segname.IsRecorderSegment(r.Filename) {
+		if held || recorderLive || !segname.IsRecorderSegment(r.Filename) {
 			return fmt.Errorf("cannot delete %s: %w", r.Filename, ErrSegmentLive)
 		}
 	}

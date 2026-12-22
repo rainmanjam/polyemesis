@@ -747,3 +747,23 @@ describe("Go live sheet: the confirm button reads one as one in every language",
     expect(screen.getByRole("button", { name: "Rozpocznij · gotowe: 2" })).toBeTruthy();
   });
 });
+
+/* Five fixed columns do not fit a phone. Below `sm` each row is a card. jsdom
+ * does no layout, so what can be pinned is that the column grid applies only
+ * from `sm` up, and that a stacked cell keeps a label once the header is gone. */
+describe("GoLiveSheet on a narrow screen", () => {
+  it("stacks each row as a labelled card, and keeps the columns from sm up", () => {
+    draw([dest()]);
+    const row = screen.getByText("Twitch — no music").closest("[data-row]") as HTMLElement;
+    const classes = row.className.split(/\s+/);
+    expect(classes).toContain("flex-col");
+    expect(classes).toContain("sm:grid");
+    expect(classes).toContain("sm:grid-cols-[1.4fr_1fr_1fr_auto_1fr]");
+    expect(classes).not.toContain("grid");
+    const header = row.parentElement!.firstElementChild as HTMLElement;
+    expect(header.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "sm:grid"]));
+    for (const key of ["golive.colSource", "golive.colAudio"] as const) {
+      expect(within(row).getByText(T(key)).className).toContain("sm:hidden");
+    }
+  });
+});

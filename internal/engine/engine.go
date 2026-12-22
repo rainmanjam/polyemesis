@@ -247,6 +247,8 @@ type Engine struct {
 	// retiring, a separate map because the entry has left e.dests; unlike it,
 	// for up to fifteen minutes, so Status, Stop now and shutdown all look here.
 	draining map[int64]*destination
+	// closing is what Stop is tearing down. Under mu. See writingFiles.
+	closing []*destination
 	// drains is install-wide when a Manager built this engine (it replaces
 	// this engine's own before Start), so a start in ANY programme cuts a drain
 	// of the same destination id in any other. Never two publishers on a key.
@@ -1289,6 +1291,9 @@ func (e *Engine) StopWithin(ctx context.Context) {
 		delete(e.draining, id)
 		e.drains.remove(id, e)
 	}
+	// Kept for writingFiles: they leave the maps below and write until torn
+	// down. A stopped process is not listed, so this is never cleared.
+	e.closing = dests
 	rends := slices.AppendSeq(make([]*rendition, 0, len(e.rends)), maps.Values(e.rends))
 	// The measurement tiers come down with the consumers below, not after
 	// them: an analyser reads a destination's hub and the clip buffer reads the
@@ -1580,8 +1585,8 @@ func (e *Engine) applyLogging(s db.LoggingSettings) {
 }
 
 // onStorage reacts to the recording free-space guard. Halting stops the
-// recorder outright rather than letting it write until the volume is full and
-// takes the database down with it.
+// recorder, and holds every destination that writes a file, rather than letting
+// them write until the volume is full and takes the database down with it.
 func (e *Engine) onStorage(st recording.StorageState) {
 	if st.Halted {
 		e.log.Warn("stopping recorder", "reason", st.Reason)
@@ -1604,7 +1609,47 @@ func (e *Engine) onStorage(st recording.StorageState) {
 	e.reconcileMu.Lock()
 	e.reconcileRecorder(e.Settings())
 	e.reconcileMu.Unlock()
+	e.followStorageInFileDestinations(st.Halted)
 	e.publishStatus()
+}
+
+// followStorageInFileDestinations stops or restores the destinations that write
+// files. planDestinations holds the verdict, so the downstream pass does the
+// work, and it is only run when there is such a destination. The downstream
+// pass alone, as the probe loop runs it: the ingest has not changed, and
+// nothing was saved, so there is no reload to report.
+func (e *Engine) followStorageInFileDestinations(halted bool) {
+	var found bool
+	var draining []int64
+	writes := func(d *destination) bool { return d != nil && d.row != nil && destWritesAFile(d.row) }
+	e.mu.RLock()
+	stopped := e.stopped
+	for _, d := range e.dests {
+		found = found || writes(d)
+	}
+	for id, d := range e.draining {
+		if halted && writes(d) {
+			draining = append(draining, id)
+		}
+	}
+	e.mu.RUnlock()
+	if stopped {
+		return
+	}
+	// A delayed tail still playing out is writing too, and can for minutes.
+	for _, id := range draining {
+		e.CutDelay(id)
+	}
+	if !found {
+		return
+	}
+	settings := e.Settings()
+	e.reconcileMu.Lock()
+	err := e.reconcileDownstream(settings)
+	e.reconcileMu.Unlock()
+	if err != nil {
+		e.log.Error("free-space guard: could not update the file destinations", "err", err)
+	}
 }
 
 // ---------------------------------------------------------------- reconcile
@@ -1749,7 +1794,7 @@ func (e *Engine) Reconcile() error {
 // the preview, clips, captions and loudness monitors that read the hub the
 // outputs settled. The caller holds reconcileMu.
 //
-// ONE SEQUENCE, CALLED FROM TWO PLACES. Reconcile runs it after the ingest; the
+// ONE SEQUENCE, WHOEVER CALLS IT. Reconcile runs it after the ingest; the
 // probe loop runs it when a measurement changes the layout, which is the path
 // that starts destinations on every fresh install. The probe loop used to carry
 // a hand-copied subset and then a hand-copied whole, and the copy drifted twice:
@@ -6479,10 +6524,12 @@ func (e *Engine) RestartRendition(id int64) error {
 
 // DestinationInUse reports whether this engine is carrying id RIGHT NOW in a way
 // a new start must not disturb: it is in the running set with a process that is
-// starting, running or respawning, or with NO process because its broadcast
-// delay is still filling (#11), or it is draining its tail or retiring. It is
-// false for a destination that is absent, and for one whose process is held,
-// failed or stopped: those are exactly the ones a fresh start is for.
+// starting, running or respawning, or its broadcast delay is still filling (#11)
+// -- its process is published then, but not started until the delayed data is
+// due -- or it is draining its tail or retiring. It is also true for an entry
+// with no process at all. It is false for a destination that is absent, and for
+// one whose process is held, failed or stopped: those are exactly the ones a
+// fresh start is for.
 func (e *Engine) DestinationInUse(id int64) bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
@@ -6493,7 +6540,7 @@ func (e *Engine) DestinationInUse(id int64) bool {
 	if d == nil {
 		return false
 	}
-	if d.proc == nil {
+	if d.proc == nil || (d.delay != nil && !d.delay.due) {
 		return true
 	}
 	switch d.proc.Status().State {

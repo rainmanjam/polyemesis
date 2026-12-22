@@ -363,6 +363,20 @@ func TestTheFileBeingWrittenIsNeverUploaded(t *testing.T) {
 	}
 }
 
+// A file destination stalled for longer than the settle window still holds its
+// file open; the writer's report is the only thing that says so.
+func TestAReportedStalledFileIsNotUploaded(t *testing.T) {
+	f := newFixture(t)
+	id := f.target()
+	stalled := f.segment(5*time.Hour, "stalled destination output", true)
+	f.segment(time.Minute, "newest, still being written", true)
+	f.rec.SetWriterProbe(func() []string { return []string{filepath.Join(f.dir, stalled)} })
+	f.svc.Pass(context.Background())
+	if _, ok := f.item(id, stalled); ok {
+		t.Fatal("a file a writer still holds open was offered for upload")
+	}
+}
+
 func TestAChecksumMismatchIsAFailureAndIsRetried(t *testing.T) {
 	for _, tc := range []struct {
 		name string
