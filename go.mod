@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/bluenviron/gortmplib v1.0.7
-	github.com/datarhei/gosrt v0.13.0
+	github.com/datarhei/gosrt v0.14.0
 	github.com/eclipse/paho.golang v0.24.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
@@ -14,7 +14,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/rivo/uniseg v0.4.7
 	github.com/shirou/gopsutil/v4 v4.26.11
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
@@ -26,7 +26,6 @@ require (
 
 require (
 	github.com/abema/go-mp4 v1.7.4 // indirect
-	github.com/benburkert/openpgp v0.0.0-20160410205803-c2471f86866c // indirect
 	github.com/bluenviron/mediacommon/v2 v2.10.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
