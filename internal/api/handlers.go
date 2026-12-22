@@ -191,6 +191,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if !decodeJSON(w, r, &req) {
+		// Try has already spent a token from the budget every address shares,
+		// so the sender is charged too: otherwise one client could drain that
+		// budget with junk and never be slowed itself.
+		wait := s.logins.Fail(ip)
+		s.log.Warn("unreadable login request", "remote", ip, "penalty", wait)
 		return
 	}
 
