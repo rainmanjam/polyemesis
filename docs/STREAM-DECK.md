@@ -271,12 +271,12 @@ the plain face. There is no need to type a title on the key.
 
 | Face | Meaning |
 |---|---|
-| Live | The destination's process is running and sending |
+| Live | The destination's process is running and has sent video or audio. Until it has, the key says **Starting**, or **Reconnecting** with the cause when the last attempt was refused |
 | Live, with **Vertical half failed** | A YouTube destination with a vertical half (#7): its 9:16 copy has failed. The key still says Live for the horizontal half, which keeps running |
 | Live, with **Vertical half down** | The vertical half is stopped while its horizontal half is on air (#7). Start it from the dashboard sub-row |
 | Starting, Reconnecting | Coming up, or retrying after a drop |
 | Stalled | Running, but not making progress |
-| Failed | Stopped on an error. The second line names the cause the server classified (**Key rejected**, **Not ready**, **DNS failed**, **Refused**, **Timed out**, **TLS failed**, **Codec rejected**, **Unknown** with FFmpeg's own line), or **Key changed** when the connected account reports a different stream key |
+| Failed | Stopped on an error. The second line names the cause the server classified (**Key rejected**, **Not ready**, **DNS failed**, **Refused**, **Timed out**, **TLS failed**, **Codec rejected**, **Unknown**, with FFmpeg's own line in the key's settings), or **Key changed** when the connected account reports a different stream key |
 | Held | The server stopped retrying after repeated quick key or codec rejections. Tap the key, or press Retry on the destination card, to try again |
 | Live, Upload slow | Running, but delivering slower than realtime |
 | Off | Not running |

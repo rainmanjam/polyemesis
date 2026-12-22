@@ -349,7 +349,8 @@ describe("every key kind, painted from the server's answers", () => {
 
   it("paints each destination the state the server holds it in, with its cause", async () => {
     const { keys } = await painted();
-    expect([keys.live.states.at(-1), keys.live.titles.at(-1)]).toEqual([KEY_STATE.live, "Live"]);
+    // The goldens zero every clock and counter, so this run has sent nothing yet. Live: failureReason.test.ts.
+    expect([keys.live.states.at(-1), keys.live.titles.at(-1)]).toEqual([KEY_STATE.warn, "Starting"]);
     expect([keys.off.states.at(-1), keys.off.titles.at(-1)]).toEqual([KEY_STATE.idle, "Off"]);
     expect([keys.failed.states.at(-1), keys.failed.titles.at(-1)]).toEqual([KEY_STATE.error, "Failed\nRefused"]);
     expect([keys.held.states.at(-1), keys.held.titles.at(-1)]).toEqual([KEY_STATE.held, "Held\nKey rejected"]);

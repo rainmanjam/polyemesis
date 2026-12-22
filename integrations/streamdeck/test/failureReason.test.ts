@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { destinationFace } from "../src/keyFace.js";
-import { titleFor } from "../src/render.js";
+import { issueLines, titleFor } from "../src/render.js";
 import type { DestStatus } from "../src/model.js";
 
 // #20 on a Stream Deck key face. The server now sends a structured cause, so
@@ -42,6 +42,9 @@ describe("destinationFace names the classified cause", () => {
       null,
     );
     expect(face).toMatchObject({ reason: "streamdeck.reason.unknown", detail: "Error closing file: Broken pipe" });
+    // The words are FFmpeg's: the inspector has the room to show them, the key does not.
+    expect(titleFor(face, "en")).toBe("Failed\nUnknown");
+    expect(issueLines(face, "en")).toEqual(["Failed: Unknown: Error closing file: Broken pipe"]);
   });
 
   it("a reconnecting destination keeps its state and adds the cause", () => {
@@ -52,6 +55,37 @@ describe("destinationFace names the classified cause", () => {
   it("a running destination with a slow upload is not drawn as plainly live", () => {
     const face = destinationFace(dest({ process: { state: "running" }, reason: { cause: "upload_too_slow" } }), undefined, null);
     expect(face).toMatchObject({ tone: "warn", label: "streamdeck.state.live", reason: "streamdeck.reason.upload_too_slow" });
+  });
+
+  it("a retry the platform is still refusing is not drawn as live", () => {
+    // "running" is the spawned process; uptimeSec stays 0 and the last reason stays until media moves.
+    const process = { state: "running", uptimeSec: 0, progress: { outTimeMs: 0 } } as const;
+    const refused = destinationFace(dest({ process, reason: { cause: "key_rejected" } }), undefined, null);
+    expect(refused).toMatchObject({
+      tone: "warn", label: "streamdeck.state.reconnecting", reason: "streamdeck.reason.key_rejected",
+    });
+    const first = destinationFace(dest({ process }), undefined, null);
+    expect(first).toMatchObject({ tone: "warn", label: "streamdeck.state.starting" });
+    for (const moved of [{ uptimeSec: 3 }, { progress: { outTimeMs: 40 } }]) {
+      const live = destinationFace(dest({ process: { ...process, ...moved } }), undefined, null);
+      expect(live).toMatchObject({ tone: "live", label: "streamdeck.state.live" });
+    }
+  });
+
+  it("a raw log line never reaches the key, whatever the state", () => {
+    const line = "[out#0/flv @ 0x7caa410a80] Error writing trailer: Broken pipe";
+    for (const state of ["reconnecting", "failed"] as const) {
+      for (const reason of [{ cause: "unknown" as const, line }, null]) {
+        const face = destinationFace(dest({ process: { state, lastError: line }, reason }), undefined, null);
+        expect(titleFor(face, "en")).not.toContain("out#0");
+        expect(issueLines(face, "en").join()).toContain("Broken pipe");
+      }
+    }
+  });
+
+  it("the server's own sentence stays on the key", () => {
+    const face = destinationFace(dest({ process: { state: "failed" }, error: "no audio" }), undefined, null);
+    expect(titleFor(face, "en")).toBe("Failed\nno audio");
   });
 
   it("a cause the plugin does not know yet falls back to the raw line rather than inventing one", () => {
