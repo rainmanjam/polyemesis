@@ -334,21 +334,40 @@ func TestDrainingAnEmptyLineFinishesAtOnce(t *testing.T) {
 	}
 }
 
-// STOP NOW. Close cuts the tail: nothing more is released, the drain channel
-// closes so a waiting teardown proceeds, and the spill directory is gone.
+// STOP NOW. Close cuts the tail: nothing held is released, during Close or
+// after it, the drain channel closes so a waiting teardown proceeds, and the
+// spill directory is gone.
+//
+// Mutations: have Close hand what is held to Out, or drop its buf.Discard().
+// Red.
 func TestCloseCutsTheTailAndDeletesTheSpill(t *testing.T) {
-	const delay = 400 * time.Millisecond
+	// NOTHING FALLS DUE DURING THIS TEST. The delay was 400ms, and on a
+	// windows-latest runner, where each 200us pause in sendAll rounds up to the
+	// timer tick, sending alone outlasted it: 44 datagrams were released, all
+	// of them on time, before Close was ever called.
+	const delay = 10 * time.Minute
 	rec := &recorder{}
 	l := newTestLine(t, delay, rec, nil)
 	sendAll(t, l, 100)
+	waitFor(t, "the line to take all 100 datagrams", 10*time.Second, func() bool {
+		return l.Ingested() == 100
+	})
 	drained := l.Drain()
+	if _, held := l.buf.NextDue(); !held {
+		t.Fatal("nothing is held, so there is no tail for Close to cut")
+	}
 	l.Close()
 	select {
 	case <-drained:
 	default:
 		t.Fatal("Close left a drain waiting")
 	}
-	time.Sleep(delay + 150*time.Millisecond)
+	// Close has waited out the reader and the pump, so an empty buffer here is
+	// the whole of "nothing more is released": no later moment has to be waited
+	// for.
+	if due, held := l.buf.NextDue(); held {
+		t.Fatalf("Close kept the tail, next due %v", due)
+	}
 	if got := rec.count(); got != 0 {
 		t.Fatalf("a line cut before anything was due released %d datagrams", got)
 	}
