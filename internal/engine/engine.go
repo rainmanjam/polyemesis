@@ -1614,9 +1614,10 @@ func (e *Engine) onStorage(st recording.StorageState) {
 }
 
 // followStorageInFileDestinations stops or restores the destinations that write
-// files. planDestinations holds the verdict, so a reconcile does the work, and
-// it is only run when there is such a destination. Not under reconcileMu:
-// Reconcile takes it.
+// files. planDestinations holds the verdict, so the downstream pass does the
+// work, and it is only run when there is such a destination. The downstream
+// pass alone, as the probe loop runs it: the ingest has not changed, and
+// nothing was saved, so there is no reload to report.
 func (e *Engine) followStorageInFileDestinations(halted bool) {
 	var found bool
 	var draining []int64
@@ -1642,7 +1643,11 @@ func (e *Engine) followStorageInFileDestinations(halted bool) {
 	if !found {
 		return
 	}
-	if err := e.reconcile(false); err != nil {
+	settings := e.Settings()
+	e.reconcileMu.Lock()
+	err := e.reconcileDownstream(settings)
+	e.reconcileMu.Unlock()
+	if err != nil {
 		e.log.Error("free-space guard: could not update the file destinations", "err", err)
 	}
 }
@@ -1743,13 +1748,6 @@ func (e *Engine) SourceName() string {
 // first of the two becomes an FFmpeg nothing can find or stop.
 func (e *Engine) Reconcile() error {
 	e.requireEngine("Reconcile")
-	return e.reconcile(true)
-}
-
-// reconcile is Reconcile, with report false for the one pass nothing an
-// operator saved caused: the free-space guard's. Its notes are dropped, and
-// the last reload report stays the one a save produced.
-func (e *Engine) reconcile(report bool) error {
 	e.reconcileMu.Lock()
 	defer e.reconcileMu.Unlock()
 	e.reconciles.Add(1)
@@ -1763,13 +1761,8 @@ func (e *Engine) reconcile(report bool) error {
 	// a consequence of anything an operator just saved -- is dropped rather
 	// than reported as one.
 	rec := newReloadRecorder()
-	if report {
-		e.reloadRec.Store(rec)
-	}
+	e.reloadRec.Store(rec)
 	defer func() {
-		if !report {
-			return
-		}
 		e.reloadRec.Store(nil)
 		rep := ReloadReport{SourceID: e.sourceID, SourceName: e.SourceName(), Notes: rec.snapshot()}
 		e.lastReload.Store(&rep)
@@ -1801,7 +1794,7 @@ func (e *Engine) reconcile(report bool) error {
 // the preview, clips, captions and loudness monitors that read the hub the
 // outputs settled. The caller holds reconcileMu.
 //
-// ONE SEQUENCE, CALLED FROM TWO PLACES. Reconcile runs it after the ingest; the
+// ONE SEQUENCE, WHOEVER CALLS IT. Reconcile runs it after the ingest; the
 // probe loop runs it when a measurement changes the layout, which is the path
 // that starts destinations on every fresh install. The probe loop used to carry
 // a hand-copied subset and then a hand-copied whole, and the copy drifted twice:
