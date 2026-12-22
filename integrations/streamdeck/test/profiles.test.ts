@@ -119,7 +119,9 @@ describe("bundled profiles", () => {
       // and on a Neo sit beside its two page buttons.
       const near = ["0,0", "1,0", "0,1", `0,${m.rows - 1}`, `${m.columns - 1},${m.rows - 1}`];
       for (const where of [`${goX},${goY}`, `${stopX},${stopY}`]) expect(near).not.toContain(where);
-      for (const short of ["failover", "record", "viewers"]) expect(at(short)).toHaveLength(1);
+      for (const short of ["failover", "record"]) expect(at(short)).toHaveLength(1);
+      // The + shows viewers on a dial, so its key goes to a fourth destination.
+      expect(at("viewers")).toHaveLength(m.deviceType === 7 ? 0 : 1);
       expect(at("destination").length).toBeGreaterThan(0);
     });
 

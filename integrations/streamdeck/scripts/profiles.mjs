@@ -41,7 +41,7 @@ export const PROFILES = [
     id: "7c2e91b4-8a0f-4d36-b5c1-94f3a6e8207d",
     page: "d5908b3e-6f24-4c1a-97e0-1b8d4a2c5f73",
     keys: {
-      "0,0": "destination", "1,0": "destination", "2,0": "viewers", "3,0": "go-live",
+      "0,0": "destination", "1,0": "destination", "2,0": "destination", "3,0": "go-live",
       "0,1": "record", "1,1": "stop-all", "2,1": "failover", "3,1": "destination",
     },
     dials: { "0,0": "meter", "1,0": "viewers", "2,0": "track-gain", "3,0": "track-gain" },

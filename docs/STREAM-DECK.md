@@ -125,7 +125,7 @@ yourself when you want it.
 | Deck | Keys ready to use | Left for you to fill in |
 | --- | --- | --- |
 | Stream Deck (15 keys) | Viewers, Go live, Record, Stop all, Failover | five Destination keys (top row) |
-| Stream Deck + | Viewers, Go live, Record, Stop all, Failover; Meter and Viewers dials | three Destination keys, two Track gain dials |
+| Stream Deck + | Go live, Record, Stop all, Failover; Meter and Viewers dials | four Destination keys, two Track gain dials |
 | Stream Deck Neo | Viewers, Go live, Record, Stop all, Failover | three Destination keys; the Infobar is empty |
 
 The keys work once the plugin is [paired](#pairing). To fill in a blank key or
