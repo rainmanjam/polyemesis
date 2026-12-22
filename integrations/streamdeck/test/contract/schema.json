@@ -3631,7 +3631,8 @@
       },
       "results": {
         "types": [
-          "array"
+          "array",
+          "null"
         ],
         "items": {
           "types": [
@@ -3641,6 +3642,11 @@
             "id": {
               "types": [
                 "number"
+              ]
+            },
+            "message": {
+              "types": [
+                "string"
               ]
             },
             "name": {
@@ -3680,7 +3686,8 @@
       },
       "results": {
         "types": [
-          "array"
+          "array",
+          "null"
         ],
         "items": {
           "types": [
@@ -3690,6 +3697,11 @@
             "id": {
               "types": [
                 "number"
+              ]
+            },
+            "message": {
+              "types": [
+                "string"
               ]
             },
             "name": {
@@ -3703,6 +3715,11 @@
               ]
             },
             "platform": {
+              "types": [
+                "string"
+              ]
+            },
+            "state": {
               "types": [
                 "string"
               ]

@@ -311,7 +311,7 @@ function stateFace(dest: DestStatus, hold: HoldStatus | null | undefined): State
  * (ui/src/lib/liveness.ts). A server that does not send uptimeSec is taken at its word.
  */
 function noMediaYet(proc: NonNullable<DestStatus["process"]>): boolean {
-  return proc.uptimeSec === 0 && !((proc.progress?.outTimeMs ?? 0) > 0);
+  return proc.uptimeSec === 0 && (proc.progress?.outTimeMs ?? 0) <= 0;
 }
 
 /** A destination with no process: off, held by the server, or between states. */

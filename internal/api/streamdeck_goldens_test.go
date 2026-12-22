@@ -233,6 +233,16 @@ var deckTypes = map[string]reflect.Type{
 	"GET /destinations":                      reflect.TypeFor[[]deckDestinationRow](),
 	"GET /auth/connection":                   reflect.TypeFor[connectionCheckBody](),
 	"POST /routing/presets/{presetId}/apply": reflect.TypeFor[deckPresetApply](),
+	"POST /destinations/start-all":           reflect.TypeFor[deckBulk](),
+	"POST /destinations/stop-all":            reflect.TypeFor[deckBulk](),
+}
+
+// deckBulk is the start-all and stop-all answer, as handleBulkDestinations
+// builds it from a map. Read from the type because a clean run carries no
+// message, and a start a stop overtook does.
+type deckBulk struct {
+	Action  string           `json:"action"`
+	Results []bulkDestResult `json:"results"`
 }
 
 // deckPresetApply is POST /routing/presets/{preset}/apply's answer, as
