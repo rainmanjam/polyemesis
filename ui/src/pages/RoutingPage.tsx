@@ -43,6 +43,7 @@ import { RoutingSaveBar } from "@/components/signature/RoutingSaveBar";
 import { routingChanges } from "@/lib/routingDiff";
 import { PresetReviewDialog, type PresetReview } from "@/components/PresetReviewDialog";
 import { FilterString } from "@/components/signature/FilterString";
+import { useUnsavedChanges } from "@/lib/unsavedChanges";
 import { useLiveData, useSourceTracks } from "@/hooks/useLiveData";
 import { ApiError, api, type DestinationWithRouting } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -310,6 +311,8 @@ export function RoutingPage() {
       selectedIdRef.current = null;
       vodEnabledRef.current = false;
       stashedVod.current = null;
+      // The draft is gone with the selection, so nothing is left to save.
+      setDirty(false);
       return;
     }
     const found = list.find((d) => d.destination.id === Number(id));
@@ -738,6 +741,10 @@ export function RoutingPage() {
         : [],
     [dirty, storedRow, profile, vodProfile],
   );
+
+  // Ask before leaving only while a Save would move something: `dirty` stays
+  // set after an edit that was put back by hand.
+  useUnsavedChanges(pendingChanges.length > 0);
 
   // ---- A10: the destination's output, measured after routing ----
   //

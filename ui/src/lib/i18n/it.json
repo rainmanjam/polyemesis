@@ -1788,6 +1788,8 @@
   "save.saving": "Salvataggio…",
   "save.saved": "Salvato",
   "save.failed": "Non salvato. Riprova.",
+  "save.leaveTitle": "Uscire senza salvare?",
+  "save.leaveBody": "Le modifiche fatte qui non sono state salvate. Se esci, andranno perse.",
   "stats.checking": "Controllo in corso…",
   "stats.noCount": "Nessun conteggio spettatori",
   "stats.notReported": "Conteggio spettatori non comunicato",

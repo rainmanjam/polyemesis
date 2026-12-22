@@ -1788,6 +1788,8 @@
   "save.saving": "Kaydediliyor…",
   "save.saved": "Kaydedildi",
   "save.failed": "Kaydedilmedi. Yeniden deneyin.",
+  "save.leaveTitle": "Kaydetmeden çıkılsın mı?",
+  "save.leaveBody": "Buradaki değişiklikleriniz kaydedilmedi. Çıkarsanız silinecek.",
   "stats.checking": "Kontrol ediliyor…",
   "stats.noCount": "İzleyici sayısı yok",
   "stats.notReported": "İzleyici sayısı bildirilmedi",

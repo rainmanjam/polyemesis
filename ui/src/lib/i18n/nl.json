@@ -1788,6 +1788,8 @@
   "save.saving": "Opslaan…",
   "save.saved": "Opgeslagen",
   "save.failed": "Niet opgeslagen. Probeer het opnieuw.",
+  "save.leaveTitle": "Verlaten zonder op te slaan?",
+  "save.leaveBody": "Je wijzigingen hier zijn niet opgeslagen. Als je weggaat, gaan ze verloren.",
   "stats.checking": "Bezig met ophalen…",
   "stats.noCount": "Geen kijkersaantal",
   "stats.notReported": "Kijkersaantal niet doorgegeven",

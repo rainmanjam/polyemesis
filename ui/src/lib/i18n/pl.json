@@ -1788,6 +1788,8 @@
   "save.saving": "Zapisywanie…",
   "save.saved": "Zapisano",
   "save.failed": "Nie zapisano. Spróbuj ponownie.",
+  "save.leaveTitle": "Wyjść bez zapisywania?",
+  "save.leaveBody": "Zmiany w tym miejscu nie zostały zapisane. Po wyjściu zostaną odrzucone.",
   "stats.checking": "Sprawdzanie…",
   "stats.noCount": "Brak licznika widzów",
   "stats.notReported": "Liczba widzów nie została podana",

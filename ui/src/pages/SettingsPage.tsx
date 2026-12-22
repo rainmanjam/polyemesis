@@ -148,6 +148,7 @@ import type {
   TlsStatus,
 } from "@/lib/types";
 import { MoreAbout } from "@/components/MoreAbout";
+import { useUnsavedChanges } from "@/lib/unsavedChanges";
 import { SaveStatus } from "@/components/SaveStatus";
 import { useSaveModel, useSaveOutcome } from "@/lib/saveModel";
 
@@ -740,6 +741,7 @@ function IngestSettings({
   // reseeded while clean, kept while dirty, and the Save button says Unsaved,
   // Saving, Saved or Couldn't save beside it.
   const model = useSaveModel<Settings>({ stored: settings, onSave, equal: sameSettings });
+  useUnsavedChanges(model.dirty);
   const draft = model.draft;
   const setDraft = model.setDraft;
   // This page had no idea whether a broadcast was running: it never read live
@@ -1049,6 +1051,7 @@ function ListenerPortsOnly({
     onSave: (listeners) => onSave({ ...settings, listeners }),
     equal: sameSettings,
   });
+  useUnsavedChanges(model.dirty);
   const listeners = model.draft;
   return (
     <ListenerPortsCard
@@ -1276,6 +1279,7 @@ function PipelineSettings({
   // it and is never in the stored settings), so it takes the saving / failed /
   // saved half of the kit model and draws the same SaveStatus (A95).
   const outcome = useSaveOutcome();
+  useUnsavedChanges(dirty);
   const saveTab = () =>
     outcome.run(() =>
       pipelineSaveCarriesPassword(mqttPassword) ? onSaveMqtt(draft, mqttPassword) : onSave(draft),
@@ -2900,6 +2904,7 @@ export function PlatformCredCard({
   // server's reason, then rejects so the status line says Couldn't save.
   const outcome = useSaveOutcome();
   const credsDirty = clientSecret.trim() !== "" || clientId.trim() !== (creds?.clientId ?? "");
+  useUnsavedChanges(credsDirty);
   const save = () =>
     outcome.run(async () => {
       setBusy(true);

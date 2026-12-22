@@ -1788,6 +1788,8 @@
   "save.saving": "保存中…",
   "save.saved": "已保存",
   "save.failed": "未保存，请重试。",
+  "save.leaveTitle": "不保存就离开？",
+  "save.leaveBody": "此处的更改尚未保存。离开后将会丢弃。",
   "stats.checking": "正在检查…",
   "stats.noCount": "无观看人数",
   "stats.notReported": "平台未提供观看人数",

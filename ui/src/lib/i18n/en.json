@@ -1788,6 +1788,8 @@
   "save.saving": "Saving…",
   "save.saved": "Saved",
   "save.failed": "Not saved. Try again.",
+  "save.leaveTitle": "Leave without saving?",
+  "save.leaveBody": "Your changes here have not been saved. Leaving discards them.",
   "stats.checking": "Checking…",
   "stats.noCount": "No viewer count",
   "stats.notReported": "Viewer count not reported",

@@ -1788,6 +1788,8 @@
   "save.saving": "Enregistrement…",
   "save.saved": "Enregistré",
   "save.failed": "Non enregistré. Réessayez.",
+  "save.leaveTitle": "Quitter sans enregistrer ?",
+  "save.leaveBody": "Vos modifications ici n’ont pas été enregistrées. Si vous quittez, elles seront perdues.",
   "stats.checking": "Vérification…",
   "stats.noCount": "Pas de comptage des spectateurs",
   "stats.notReported": "Nombre de spectateurs non communiqué",

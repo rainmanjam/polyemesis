@@ -1788,6 +1788,8 @@
   "save.saving": "Menyimpan…",
   "save.saved": "Tersimpan",
   "save.failed": "Belum tersimpan. Coba lagi.",
+  "save.leaveTitle": "Keluar tanpa menyimpan?",
+  "save.leaveBody": "Perubahan Anda di sini belum disimpan. Jika keluar, perubahan akan dibuang.",
   "stats.checking": "Memeriksa…",
   "stats.noCount": "Tidak ada jumlah penonton",
   "stats.notReported": "Jumlah penonton tidak dilaporkan",
