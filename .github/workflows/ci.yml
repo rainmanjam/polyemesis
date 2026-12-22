@@ -834,6 +834,20 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: ffprobe -hide_banner -version
 
+      # The default temp folder is on the runner's C: drive. With the suite running,
+      # stop-all's one-row saves took up to 0.61s there and 0.002s on the workspace
+      # drive, and another one-row save took 3.1s against 0.09s (2026-12-22). That
+      # is the likely cause of TestBulkStartIsPacedAndBulkStopIsNot failing here; the
+      # failure itself was not reproduced. RUNNER_TEMP is on the workspace drive.
+      - name: Keep test files off the slow drive (Windows)
+        if: runner.os == 'Windows' && needs.changes.outputs.code == 'true'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'gotmp'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          "TMP=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "TEMP=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Temp files go to $dir"
       # Not on Linux: the `go` job runs this same `go build ./...` and `go vet
       # ./...` on ubuntu-latest, same toolchain, no tags, and no env that either
       # command reads (its POLYEMESIS_REQUIRE_FFMPEG is read by go test only), so
