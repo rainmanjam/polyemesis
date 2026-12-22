@@ -3,7 +3,7 @@
   "UUID": "com.polyemesis.streamdeck",
   "Name": "Polyemesis",
   "Description": "Destination state, go live, stop all or one destination with confirmation, dump the broadcast delay, recording, routing presets, failover, track mute and gain, and dial meters for a polyemesis install.",
-  "Author": "polyemesis",
+  "Author": "Polyemesis",
   "Version": "0.1.0.0",
   "Icon": "imgs/plugin-icon",
   "Category": "Polyemesis",

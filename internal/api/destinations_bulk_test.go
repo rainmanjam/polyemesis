@@ -276,10 +276,12 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	// stop path: a lock, a child or the store, as well as a sleep. The same rows
 	// and the same engine, less start-all's (n-1) gaps.
 	//
-	// A windows-latest runner has failed this twice, at 11.9s and 12.5s with no
-	// gap taken, and the cause is NOT KNOWN: start-all's own work in those runs
-	// was under 2s, so a slow box does not explain it. It is left able to fail,
-	// and prints where the request was when it does.
+	// windows-latest failed this three times, at 9.8s to 12.5s with no gap taken.
+	// LIKELY a slow disk, NOT PROVEN: one failure was caught inside its first
+	// save, and in 65 timed runs there (2026-12-22) the slowest stop-all, 0.95s,
+	// spent 0.93s in its three saves. None of those runs failed. CI now keeps
+	// Windows test files on the faster drive. It is left able to fail, and prints
+	// where the request was when it does.
 	if stopTook >= startTook {
 		where := "not captured"
 		if p := during.Load(); p != nil {
