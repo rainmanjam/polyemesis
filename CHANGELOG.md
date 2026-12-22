@@ -8,7 +8,13 @@ its first tagged release.
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- **Stream Deck destination keys no longer draw platform logos.** The key shows
+  the destination's name, larger, at the top, and under it the platform's name
+  in plain text when the name does not already contain it. The neutral
+  transmitter for custom RTMP destinations is gone too, and the plugin no
+  longer ships the Simple Icons marks or their licence notice.
 
 ## [0.18.4] — 2026-12-10
 
