@@ -273,13 +273,15 @@ var invocationGoJobExclusions = []struct {
 			"compile error should not be reported as a test failure.",
 	},
 	{
-		re: regexp.MustCompile(`\./scripts/(test-lib-observe|test-lib-watchdog|test-sbom-guard|test-release-gates|test-cut-release|termination-guard|test-termination-guard|test-obs-stop|test-lib-cleanup|test-demo-seed)\.sh`),
+		re: regexp.MustCompile(`\./scripts/(test-lib-observe|test-lib-watchdog|test-sbom-guard|test-release-gates|test-cut-release|termination-guard|test-termination-guard|test-obs-stop|test-security-alert|test-lib-cleanup|test-demo-seed)\.sh`),
 		reason: "the shell harnesses. Each starts and kills processes -- test-lib-cleanup.sh " +
 			"needs lsof installed and kills by port -- and running them from a pre-commit " +
 			"gate on a shared developer machine kills whatever else that machine is doing. " +
 			"They are also the steps in this job with real step timeouts, for that reason. " +
 			"test-release-gates.sh and test-cut-release.sh kill nothing, but they need jq and " +
 			"PyYAML and exercise only release machinery no ordinary commit touches. " +
+			"test-security-alert.sh kills nothing, but needs jq and only exercises the alert " +
+			"security.yml raises once main is already red. " +
 			"test-demo-seed.sh binds a loopback port and compiles the seed driver.",
 	},
 	{

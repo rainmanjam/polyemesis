@@ -600,6 +600,12 @@ jobs:
         run: ./scripts/test-sbom-guard.sh
         timeout-minutes: 5
 
+      # security.yml's failure alert, which otherwise only ever runs for real
+      # once main is already red. Drives it against a stub `gh`; seconds.
+      - if: needs.changes.outputs.code == 'true'
+        run: ./scripts/test-security-alert.sh
+        timeout-minutes: 5
+
       # release.yml's gates, for exactly the reason above and one worse. They
       # only ever run for real inside a release, and that is how changelog-gate
       # came to exit 0 on a workflow_dispatch that publishes -- with a comment
