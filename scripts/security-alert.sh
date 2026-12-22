@@ -42,7 +42,7 @@ if [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
   exit 0
 fi
 
-: "${GH_REPO:?}" "${RUN_URL:?}"
+: "${GH_REPO:?}" "${RUN_URL:?}" "${ALERT_ASSIGNEE:?}"
 
 failed=""   # job ids, comma separated, always in the order below
 details=""  # the same jobs in plain language, one bullet each
@@ -118,7 +118,8 @@ $marker
 BODY
 
 if [ -z "$numbers" ]; then
-  gh issue create --repo "$GH_REPO" --title "$TITLE" --body-file "$work/body.md"
+  gh issue create --repo "$GH_REPO" --title "$TITLE" --body-file "$work/body.md" \
+    --assignee "$ALERT_ASSIGNEE"
   echo "opened an alert for: $failed"
   exit 0
 fi

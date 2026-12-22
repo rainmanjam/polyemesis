@@ -739,6 +739,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          # Assigned, because GitHub notifies an assignee whatever their watch settings.
+          ALERT_ASSIGNEE: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RESULT_GOVULNCHECK: ${{ needs.govulncheck.result }}
           RESULT_NPM_AUDIT: ${{ needs.npm-audit.result }}

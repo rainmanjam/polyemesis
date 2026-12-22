@@ -58,7 +58,7 @@ run() {
   PATH="$work/bin:$PATH" \
     RESULT_GOVULNCHECK="$1" RESULT_NPM_AUDIT="$2" RESULT_GITLEAKS="$3" RESULT_SEMGREP="$4" \
     GITHUB_EVENT_NAME="${5:-schedule}" GITHUB_REF="${6:-refs/heads/main}" \
-    GH_REPO="owner/repo" RUN_URL="https://example.invalid/runs/1" \
+    GH_REPO="owner/repo" RUN_URL="https://example.invalid/runs/1" ALERT_ASSIGNEE="owner" \
     bash "$ALERT" > "$FAKE/out" 2>&1
   rc=$?
 }
@@ -78,6 +78,7 @@ run failure success success success
 check "the first failure opens one issue" eval '[ $rc -eq 0 ] && did create && [ $(open_count) -eq 1 ]'
 check "it has the plain title" eval '[ "$(jq -r ".[0].title" "$FAKE/issues.json")" = "Security check is failing on main" ]'
 check "it names the failed part and links the run" eval 'body | grep -q "Go code" && body | grep -q "example.invalid/runs/1" && ! body | grep -q JavaScript'
+check "it is assigned to the owner, who is then notified" grep -qE "^issue create .*--assignee owner$" "$FAKE/calls"
 check "it mentions nobody" eval '! body | grep -q "@"'
 run failure success success success push
 check "the same failure again is quiet" quiet
@@ -142,6 +143,7 @@ done
 check "all four scans were found" eval '[ $(wc -w <<<"$jobs") -ge 4 ]'
 check "the alert job runs only on schedule and push on main, never a cancelled run" \
   in_alert "if: \${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push') }}"
+check "the alert job names the repository owner as assignee" in_alert "ALERT_ASSIGNEE: \${{ github.repository_owner }}"
 check "only the alert job may write issues" eval '[ "$(grep -cE "^ +issues: write" "$WORKFLOW")" -eq 1 ] && in_alert "issues: write"'
 
 printf "\n%d passed, %d failed\n" "$pass" "$fail"
