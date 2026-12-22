@@ -28,6 +28,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -220,8 +221,7 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	if n != 3 {
 		t.Fatalf("this test's literal floor assumes 3 destinations, got %d", n)
 	}
-	startTook := timed("/api/v1/destinations/start-all")
-	if got := startTook; got < want {
+	if got := timed("/api/v1/destinations/start-all"); got < want {
 		t.Errorf("starting %d destinations took %v, want at least %v. The starts are "+
 			"NOT being paced: %d children spawning inside one scheduler tick contend "+
 			"with the ingest that is already running, and the same connections arrive "+
@@ -249,19 +249,50 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	// Zero gaps is exact and does not move with the speed of the box -- and,
 	// unlike a ceiling derived from bulkStartPacing, it does not shrink when the
 	// interval does.
-	stopTook := timed("/api/v1/destinations/stop-all")
+	timed("/api/v1/destinations/stop-all")
 	if got := gaps.Load(); got != 0 {
 		t.Errorf("stop-all left %d pacing gaps between %d destinations, want 0. Stops "+
 			"are deliberately not paced -- there is nothing for a gap to spread out.", got, n)
 	}
-	// AND RELATIVE TO START-ALL, which catches a delay that bypasses bulkPause
-	// -- a stray time.Sleep in the stop path -- without a hard-coded time. The
-	// same rows, the same writes and the same reconciles, so on any box a
-	// stop-all costs what a start-all costs less its (n-1) gaps; a stop-all
-	// that took as long as a paced start-all is spending the gaps somewhere.
-	if stopTook >= startTook {
-		t.Errorf("stop-all took %v, at least as long as the paced start-all (%v) over the "+
-			"same %d destinations: something in the stop path is waiting", stopTook, startTook, n)
+
+	// AND NO OTHER WAIT EITHER, which catches a delay that bypasses bulkPause --
+	// a stray time.Sleep or timer in the stop path. Inside a synctest bubble the
+	// clock is fake: it moves only when something waits on it, so what it reads
+	// afterwards is the time stop-all spent waiting and nothing else. A slow
+	// disk or a busy machine adds nothing, and a sleep of any length adds
+	// itself.
+	//
+	// This replaced "stop-all must be quicker than the paced start-all", which a
+	// windows-latest runner failed at 11.9s and 12.5s with no gap taken: two
+	// wall clocks compared measure the box.
+	//
+	// THE MANAGER IS STOPPED FIRST. The database has one connection, and a
+	// background loop outside the bubble handing it to a request inside one is
+	// a panic. Stopped, a reconcile reads the store and returns, so this covers
+	// the walk and what each row does, not an engine's own teardown.
+	//
+	// Mutation: put a time.Sleep in bulkSetDestinationsEnabled's stop walk. Red.
+	// The handler is called directly: the route's own gates want a signed-in
+	// session and a running programme, and neither is what is measured.
+	srv := serverUnderTest(t, h)
+	srv.mgr.Stop()
+	r := jsonRequest(t, http.MethodPost, "/api/v1/destinations/stop-all", bulkConfirmBodyFor("/api/v1/destinations/stop-all"))
+	var waited time.Duration
+	w := httptest.NewRecorder()
+	synctest.Test(t, func(t *testing.T) {
+		began := time.Now()
+		srv.handleStopAllDestinations(w, r)
+		waited = time.Since(began)
+	})
+	var answer struct {
+		Results []bulkDestResult `json:"results"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &answer); w.Code != http.StatusOK || err != nil || len(answer.Results) != n {
+		t.Fatalf("POST stop-all on the quiet server: %d %s", w.Code, w.Body.String())
+	}
+	if waited != 0 {
+		t.Errorf("stop-all spent %v waiting on the clock over %d destinations, want none: "+
+			"something in the stop path is waiting", waited, n)
 	}
 }
 
