@@ -41,6 +41,8 @@ export interface KeyFace {
   reasonVars?: Record<string, string | number>;
   /** Server words, passed through unchanged. Never invented here. */
   detail?: string;
+  /** The detail is a line of FFmpeg's log: for the property inspector, never the key. */
+  detailIsLog?: true;
   /** A second, independent problem worth a badge, e.g. a dead backup. */
   warning?: StreamDeckKey;
   /** Server words for the warning, when the warning is the server's own text. */
@@ -266,6 +268,11 @@ function stateFace(dest: DestStatus, hold: HoldStatus | null | undefined): State
 
   switch (proc.state) {
     case "running":
+      if (noMediaYet(proc)) {
+        return dest.reason && dest.reason.cause !== "upload_too_slow"
+          ? reconnectingFace(dest, proc, why)
+          : { face: { tone: "warn", label: "streamdeck.state.starting" } };
+      }
       return runningFace(dest, why);
     case "starting":
       return { face: { tone: "warn", label: "streamdeck.state.starting" } };
@@ -280,6 +287,15 @@ function stateFace(dest: DestStatus, hold: HoldStatus | null | undefined): State
       }
       return { face: { tone: "idle", label: "streamdeck.state.off" } };
   }
+}
+
+/**
+ * Running, and nothing sent yet: the server says "running" from the spawn, before the platform has let
+ * it in, so a refused key would flash Live on every retry. The console draws the same line
+ * (ui/src/lib/liveness.ts). A server that does not send uptimeSec is taken at its word.
+ */
+function noMediaYet(proc: NonNullable<DestStatus["process"]>): boolean {
+  return proc.uptimeSec === 0 && !((proc.progress?.outTimeMs ?? 0) > 0);
 }
 
 /** A destination with no process: off, held by the server, or between states. */
@@ -316,7 +332,7 @@ function reconnectingFace(dest: DestStatus, proc: NonNullable<DestStatus["proces
     tone: "warn",
     label: storm ? "streamdeck.issue.restartStorm" : "streamdeck.state.reconnecting",
     ...(storm ? { labelVars: { count: storm } } : {}),
-    ...(why.known ? withoutKnown(why) : withDetail(why.detail ?? proc.lastError)),
+    ...(why.known ? withoutKnown(why) : withLog(why.detail ?? proc.lastError)),
   };
   // Retrying is transient ("cycling"), unless the platform says the key
   // changed: that is a real failure with a named fix, and outranks the account.
@@ -334,13 +350,19 @@ function failedFace(dest: DestStatus, proc: NonNullable<DestStatus["process"]>, 
   const face: KeyFace = {
     tone: "error",
     label: "streamdeck.state.failed",
-    ...(why.known ? withoutKnown(why) : withDetail(why.detail ?? (proc.lastError || dest.error))),
+    ...(why.known ? withoutKnown(why) : withLog(why.detail ?? proc.lastError)),
   };
+  // The server's own sentence, unlike the log line above: the key shows it.
+  if (!face.reason && !face.detail && dest.error) face.detail = dest.error;
   return { face, issue: asIssue("failed", face) };
 }
 
 function withDetail(detail: string | undefined): Pick<KeyFace, "detail"> {
   return detail ? { detail } : {};
+}
+
+function withLog(detail: string | undefined): Pick<KeyFace, "detail" | "detailIsLog"> {
+  return detail ? { detail, detailIsLog: true } : {};
 }
 
 function stormCount(dest: DestStatus): number {
@@ -468,11 +490,8 @@ function reasonFor(dest: DestStatus): Why {
   };
 }
 
-function withoutKnown(why: Why): Pick<KeyFace, "reason" | "detail"> {
-  const out: Pick<KeyFace, "reason" | "detail"> = {};
-  if (why.reason) out.reason = why.reason;
-  if (why.detail) out.detail = why.detail;
-  return out;
+function withoutKnown(why: Why): Pick<KeyFace, "reason" | "detail" | "detailIsLog"> {
+  return { ...(why.reason ? { reason: why.reason } : {}), ...withLog(why.detail) };
 }
 
 /** The one warning a destination key can carry, in priority order. */

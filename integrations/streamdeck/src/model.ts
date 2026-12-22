@@ -12,6 +12,9 @@ export interface ProcessStatus {
   state: ProcessState;
   lastError?: string;
   nextRetryIn?: number;
+  /** 0 until this run's output first moves. */
+  uptimeSec?: number;
+  progress?: { outTimeMs?: number } | null;
 }
 
 /** The classified causes (internal/failreason). The same codes reach MQTT,

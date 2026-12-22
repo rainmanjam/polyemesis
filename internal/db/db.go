@@ -34,6 +34,9 @@ var schemaSQL string
 type DB struct {
 	sql *sql.DB
 
+	// stops lets a paced start see a stop that overtook it. See stop_log.go.
+	stops stopLog
+
 	// faults is what the statements run through sql have said about the
 	// storage under them. See StorageFault.
 	faults *faultLog

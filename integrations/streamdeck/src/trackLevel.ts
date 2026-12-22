@@ -47,8 +47,9 @@ function clampDb(db: number): number {
 export function stepDb(fromDb: number, ticks: number): number {
   if (!Number.isFinite(ticks) || ticks === 0) return fromDb;
   const steps = fromDb / DB_STEP;
-  // A value within a hair of a grid point is on it: 20*log10 of a stored float is rarely exact.
-  const onGrid = Math.abs(steps - Math.round(steps)) < 1e-6;
+  // A value within a hair of a grid point is on it. The hair is what gainForDb's six decimals can move a
+  // level by, about 0.004 dB at -60: any tighter, and a click only takes -2.9999975 to -3, so it looks lost.
+  const onGrid = Math.abs(steps - Math.round(steps)) < 0.01;
   let base = Math.round(steps);
   if (!onGrid) base = ticks > 0 ? Math.floor(steps) : Math.ceil(steps);
   // The floor is the dial's, or the level itself when it is already below it: a track

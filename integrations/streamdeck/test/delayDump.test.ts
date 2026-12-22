@@ -535,7 +535,7 @@ describe("dump of all: scoped and counted fresh at key down", () => {
 // transport that gave up first would make a dump that went through look failed, and the operator would
 // hold again; so the two dump calls wait longer than that, and the key says the dump is under way.
 describe("dump in flight", () => {
-  it("gives the two dump calls a timeout above the server's 12 s keyframe wait, and no other call", async () => {
+  it("gives the two dump calls a timeout above the server's 12 s keyframe wait, and not the stop beside them", async () => {
     const { rt, net, sched } = await deck(ADMIN);
     rt.add(surface("k", "dump", { sourceId: 7, destinationId: 5 }));
     rt.add(surface("a", "dump", { sourceId: 7 }));

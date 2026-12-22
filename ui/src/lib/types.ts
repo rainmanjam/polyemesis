@@ -585,9 +585,9 @@ export type MetaField =
  *                           Today only the unreaped stop (#209): SIGKILL issued,
  *                           nobody waited, a child that may still be publishing.
  *  - `failed`               refused, with `message` saying why.
- *  - `skipped`              never attempted, so this destination is exactly as
- *                           it was. Reached when the request is cancelled part
- *                           way through a paced start.
+ *  - `skipped`              this start left it alone. Reached when a stop
+ *                           overtakes a paced start, or when the request is
+ *                           cancelled part way through one.
  *
  *  Five words rather than four because "it happened but not cleanly" and "it did
  *  not happen at all" are different things to an operator, and both differ from

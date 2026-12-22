@@ -19,6 +19,15 @@ describe("the dial's step", () => {
     expect(stepDb(gainToDb(gainForDb(-3)), 1)).toBe(-2.5);
   });
 
+  it("moves a full step from every level the dial itself has saved, both ways", () => {
+    // The gain is sent to six decimals, so -3 dB comes back as -2.9999975: a click down used to land on -3 again.
+    for (let db = DB_MIN + 0.5; db < DB_MAX; db += 0.5) {
+      const stored = gainToDb(gainForDb(db));
+      expect(stepDb(stored, -1), `down from ${db}`).toBe(db - 0.5);
+      expect(stepDb(stored, 1), `up from ${db}`).toBe(db + 0.5);
+    }
+  });
+
   it("clamps to the dial's range, so a fast spin stops at the ends", () => {
     expect(stepDb(0, 1000)).toBe(DB_MAX);
     expect(stepDb(0, -1000)).toBe(DB_MIN);

@@ -44,6 +44,20 @@ its first tagged release.
 
 ### Fixed
 
+- **Stop now wins over a Go live that is still starting destinations.** Pressing
+  stop partway through used to stop what was running, then let the rest of the
+  list start. This covers every way to stop: the console, the Stream Deck, the
+  API, the OBS bridge, schedules and stop on ingest loss.
+- **A Stream Deck key no longer flashes Live while a platform is refusing the
+  stream.** It says **Reconnecting** with the reason, or **Starting** on a first
+  attempt, until video or audio is really moving, as the console does.
+- A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
+  failure is unknown. The line is in the key's settings.
+- The Stream Deck track gain dial no longer loses a click after a level has been
+  saved.
+- The Stream Deck **Go live** key gave up after 5 seconds, so with
+  four or more destinations the later ones could be left off. It now waits for
+  the whole list.
 - A long file-destination recording could be deleted or offloaded while it was
   still being written, by the size limit, the age limit or the delete button.
 - Reopening the destination dialog could save a destination onto the programme

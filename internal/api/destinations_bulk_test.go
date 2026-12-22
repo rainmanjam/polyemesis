@@ -649,3 +649,67 @@ func withBulkPacing(t *testing.T, d time.Duration) {
 	bulkStartPacing = d
 	t.Cleanup(func() { bulkStartPacing = prev })
 }
+
+// STOP WINS. A stop-all pressed while a start-all is between two starts must
+// leave everything off: the walk used to carry on and start the destinations it
+// had not reached yet, after the operator had been told they were stopped.
+func TestAStopAllEndsAStartAllStillWalking(t *testing.T) {
+	h, _, sign := renditionServer(t, defaultTools())
+	for i := range 3 {
+		r := jsonRequest(t, http.MethodPost, "/api/v1/destinations", map[string]any{
+			"sourceId": onlySourceID(t, h, sign),
+			"name":     "dest" + itoa(int64(i)), "kind": "rtmp",
+			"url": "rtmp://example.invalid/live", "streamKey": "k",
+		})
+		sign(r)
+		if w := do(t, h, r); w.Code != http.StatusOK && w.Code != http.StatusCreated {
+			t.Fatalf("create: %d %s", w.Code, w.Body.String())
+		}
+	}
+	post := func(path string) string {
+		t.Helper()
+		r := jsonRequest(t, http.MethodPost, path, bulkConfirmBodyFor(path))
+		sign(r)
+		w := do(t, h, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("POST %s: %d %s", path, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+
+	// The stop lands in the gap after the first start.
+	realPause := bulkPause
+	t.Cleanup(func() { bulkPause = realPause })
+	stopped := false
+	bulkPause = func(context.Context) bool {
+		if !stopped {
+			stopped = true
+			post("/api/v1/destinations/stop-all")
+		}
+		return true
+	}
+	body := post("/api/v1/destinations/start-all")
+
+	if !stopped {
+		t.Fatal("the start-all left no gap, so the stop never landed inside it")
+	}
+	if got := strings.Count(body, `"outcome":"started"`); got != 1 {
+		t.Errorf("start-all reports %d started, want only the one before the stop: %s", got, body)
+	}
+	r := jsonRequest(t, http.MethodGet, "/api/v1/destinations", nil)
+	sign(r)
+	var list []struct {
+		Destination struct {
+			Name    string `json:"name"`
+			Enabled bool   `json:"enabled"`
+		} `json:"destination"`
+	}
+	if err := json.Unmarshal(do(t, h, r).Body.Bytes(), &list); err != nil || len(list) != 3 {
+		t.Fatalf("list: %v, %d rows", err, len(list))
+	}
+	for _, row := range list {
+		if row.Destination.Enabled {
+			t.Errorf("%s is on after stop-all", row.Destination.Name)
+		}
+	}
+}

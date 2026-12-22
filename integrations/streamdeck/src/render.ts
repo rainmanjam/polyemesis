@@ -42,7 +42,7 @@ export function titleFor(face: KeyFace, locale: string): string {
   const label = t(locale, face.label, face.labelVars);
   const lines = [face.reason || !badge ? label : `${clip(label, TITLE_MAX - badge.length)}${badge}`];
   if (face.reason) lines.push(`${clip(t(locale, face.reason, face.reasonVars), TITLE_MAX - badge.length)}${badge}`);
-  if (face.detail) lines.push(clip(face.detail));
+  if (face.detail && !face.detailIsLog) lines.push(clip(face.detail));
   if (face.warning) lines.push(clip(t(locale, face.warning)));
   if (face.delaySeconds) lines.push(clip(delayMarker(face.delaySeconds, face.delayEffectiveSeconds, locale)));
   return lines.join("\n");

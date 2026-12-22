@@ -150,10 +150,10 @@ const (
 	bulkWarned bulkOutcome = "warned"
 	// bulkFailed: refused, with the reason in Message.
 	bulkFailed bulkOutcome = "failed"
-	// bulkSkipped: never attempted. Reached when the caller goes away partway
-	// through a paced start, which leaves a real tail of destinations that
-	// were NOT touched. Reporting those as anything else would be a lie about
-	// the install's state.
+	// bulkSkipped: left off. Reached when a stop overtakes a paced start (see
+	// stop_wins.go), or when the caller goes away partway through one, which
+	// leaves a real tail of destinations that were NOT touched. Reporting those
+	// as anything else would be a lie about the install's state.
 	bulkSkipped bulkOutcome = "skipped"
 )
 
@@ -303,6 +303,7 @@ func (s *Server) bulkSetDestinationsEnabled(w http.ResponseWriter, r *http.Reque
 	}
 
 	results := make([]bulkDestResult, 0, len(rows))
+	mark := s.store.StopMark()
 	for i, row := range rows {
 		// PACING APPLIES TO STARTS ONLY. Tearing down is local: a stop signals
 		// a child this box owns and waits for it, and nothing about doing that
@@ -325,7 +326,11 @@ func (s *Server) bulkSetDestinationsEnabled(w http.ResponseWriter, r *http.Reque
 			writeJSON(w, http.StatusOK, bulkBody(enabled, results))
 			return
 		}
-		results = append(results, s.bulkOne(row, enabled))
+		if enabled {
+			results = append(results, s.startUnlessStopped(row, mark))
+		} else {
+			results = append(results, s.bulkOne(row, false))
+		}
 	}
 
 	// 200 EVEN WHEN ROWS FAILED, because the request itself succeeded: every
