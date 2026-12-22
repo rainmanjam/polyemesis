@@ -5,8 +5,8 @@ import { TransportError } from "../src/api.js";
 import { nodeTransport } from "../src/transport.js";
 
 // The real transport against a local server that never answers: a request's own timeout must be the
-// one that applies, because the dump calls wait longer than every other call (the server holds a dump's
-// answer until the next keyframe).
+// one that applies, because the dump calls and Go live wait longer than every other call (the server holds a
+// dump's answer until the next keyframe, and Go live's until the last destination is started).
 
 let server: http.Server | undefined;
 

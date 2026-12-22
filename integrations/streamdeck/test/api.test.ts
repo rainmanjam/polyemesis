@@ -70,6 +70,13 @@ describe("PolyemesisClient: requests", () => {
     expect(sent[0]!.url.pathname).toBe("/api/v1/destinations/start-all");
   });
 
+  it("waits out the server's 2 s gap between starts, which stops at the first hang-up", async () => {
+    const { transport, sent } = fakeTransport([ok({})]);
+    await new PolyemesisClient(BASE, "t", transport).startAll(3);
+    // Fifty destinations: far past the 5 s default, which left the fourth one off.
+    expect(sent[0]!.timeoutMs).toBeGreaterThan(50 * 2000);
+  });
+
   it("addresses one destination's start and stop by id", async () => {
     const { transport, sent } = fakeTransport([ok({}), ok({})]);
     const client = new PolyemesisClient(BASE, "t", transport);

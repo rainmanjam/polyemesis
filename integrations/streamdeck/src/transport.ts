@@ -3,7 +3,7 @@ import https from "node:https";
 import tls from "node:tls";
 import { TransportError, type Transport, type TransportRequest, type TransportResponse } from "./api.js";
 
-/** The default wait for an answer. A request can ask for longer (the dump calls do: see DUMP_TIMEOUT_MS). */
+/** The default wait for an answer. A request can ask for longer (the dump calls and Go live do: see api.ts). */
 const TIMEOUT_MS = 5000;
 
 // Certificate failures that mean "this is a certificate we do not trust", as

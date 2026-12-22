@@ -42,6 +42,9 @@ its first tagged release.
 
 ### Fixed
 
+- The Stream Deck **Go live** key gave up after 5 seconds, so with
+  four or more destinations the later ones could be left off. It now waits for
+  the whole list.
 - A long file-destination recording could be deleted or offloaded while it was
   still being written, by the size limit, the age limit or the delete button.
 - Reopening the destination dialog could save a destination onto the programme

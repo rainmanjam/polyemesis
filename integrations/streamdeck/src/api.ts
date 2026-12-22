@@ -85,6 +85,13 @@ export interface TransportRequest {
  */
 export const DUMP_TIMEOUT_MS = 20_000;
 
+/**
+ * How long Go live waits. The server leaves 2 s between starts and answers when the last one is done, so
+ * four destinations already outlast the default. A client that hangs up ends the walk: every destination
+ * not reached yet stays off.
+ */
+export const START_ALL_TIMEOUT_MS = 300_000;
+
 export interface TransportResponse {
   status: number;
   body: string;
@@ -317,7 +324,7 @@ export class PolyemesisClient {
   }
 
   startAll(sourceId?: number): Promise<unknown> {
-    return this.call("POST", "/destinations/start-all", sourceId);
+    return this.call("POST", "/destinations/start-all", sourceId, undefined, undefined, START_ALL_TIMEOUT_MS);
   }
 
   /** Stop-all ends every YouTube broadcast it touches. The server refuses without confirm. */
