@@ -1093,6 +1093,13 @@ type destArgv struct {
 	out string // the target the most recent build used
 }
 
+// target is where the most recent spawn was told to write.
+func (a *destArgv) target() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.out
+}
+
 // build is the argv for a spawn writing to out, built from the graph as it
 // stands now (so a level applied live is in force after a reconnect).
 func (a *destArgv) build(out string) []string {

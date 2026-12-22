@@ -247,6 +247,8 @@ type Engine struct {
 	// retiring, a separate map because the entry has left e.dests; unlike it,
 	// for up to fifteen minutes, so Status, Stop now and shutdown all look here.
 	draining map[int64]*destination
+	// closing is what Stop is tearing down. Under mu. See writingFiles.
+	closing []*destination
 	// drains is install-wide when a Manager built this engine (it replaces
 	// this engine's own before Start), so a start in ANY programme cuts a drain
 	// of the same destination id in any other. Never two publishers on a key.
@@ -1289,6 +1291,9 @@ func (e *Engine) StopWithin(ctx context.Context) {
 		delete(e.draining, id)
 		e.drains.remove(id, e)
 	}
+	// Kept for writingFiles: they leave the maps below and write until torn
+	// down. A stopped process is not listed, so this is never cleared.
+	e.closing = dests
 	rends := slices.AppendSeq(make([]*rendition, 0, len(e.rends)), maps.Values(e.rends))
 	// The measurement tiers come down with the consumers below, not after
 	// them: an analyser reads a destination's hub and the clip buffer reads the
