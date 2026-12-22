@@ -36,6 +36,11 @@ describe("stream status lines", () => {
     expect(lines([dest(1, { process: { state: "running", uptimeSec: 0 } })])).toEqual(["0 of 1 live", "D1: Starting"]);
   });
 
+  it("counts a destination airing its delayed tail, and says why it is not live", () => {
+    const tail = dest(1, { enabled: false, delay: { seconds: 30, phase: "draining" } });
+    expect(lines([tail])).toEqual(["0 of 1 live", "D1: Airing delay tail"]);
+  });
+
   it("counts only the chosen programme's destinations", () => {
     expect(lines([dest(1), failed(2), dest(3, { sourceId: 2 })], 2)).toEqual(["1 of 1 live", ""]);
   });

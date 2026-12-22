@@ -33,8 +33,9 @@ const BLUE = "#93C5FD";
 /** How many narrow characters fit the bar at a type size. A CJK character takes two. */
 const WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/;
 const width = (s: string) => Array.from(s).reduce((n, c) => n + (WIDE.test(c) ? 2 : 1), 0);
-const DETAIL = { size: 14, fits: 32 };
-const DETAIL_SMALL = { size: 11, fits: 41 };
+// Budgeted for wide letters (Cyrillic, capitals): an underestimate would let the layout cut the cause.
+const DETAIL = { size: 14, fits: 27 };
+const DETAIL_SMALL = { size: 11, fits: 35 };
 /** The least of a name worth showing beside its problem, ellipsis included. */
 const NAME_MIN = 6;
 
@@ -95,6 +96,7 @@ function problemOf(dest: DestStatus, face: KeyFace, locale: string): Problem | u
   switch (face.label) {
     case "streamdeck.state.starting":
     case "streamdeck.state.buffering":
+    case "streamdeck.state.draining":
       return found(AFTER_ISSUES + 1, face.label, undefined, AMBER);
     case "streamdeck.state.off":
       return found(AFTER_ISSUES + 2, face.label, undefined, AMBER);
