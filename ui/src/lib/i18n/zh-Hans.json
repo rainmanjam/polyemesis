@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "{name} 说过的话，以及可采取的处理",
   "chatpage.noUserId": "{name} — {platform} 没有为这条消息发送用户 ID，因此无法管理",
   "chatpage.deleteFrom": "删除 {name} 的消息",
+  "chatpage.openChannelOnYouTube": "在 YouTube 上打开 {name} 的频道",
   "chatpage.messageRole": "聊天消息",
   "chatpage.deleteOnPlatform": "在来源平台上删除",
   "chatpage.newCount": "{count} 条新消息",

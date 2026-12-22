@@ -30,13 +30,13 @@ import type { ChatMessage, ChatPlatform, ChatStatus } from "@/lib/types";
  *  more hex values for logos would break the one rule the design language has.
  *  The mapping is still mnemonic — YouTube red, Kick green, Facebook blue.
  *
- *  THE ICONS ARE THE PLATFORMS' OWN, and that is not a contradiction. The rule
- *  above is about adding saturated COLOURS to a palette that has five; it never
- *  required the marks to be invented. They were lucide approximations, and
- *  three of the four read as something else entirely -- a thumbs-up is a
- *  reaction, a gamepad is a games category, a bolt is a status. Drawn in
- *  currentColor, so the shape says which platform and the accent stays the
- *  kit's. See components/platformGlyphs.tsx. */
+ *  THE ICONS ARE THE PLATFORMS' OWN, IN THEIR OWN COLOURS. The accent here
+ *  colours the row's rule, the label and the filter chip -- never the mark.
+ *  Tinting the marks with these accents recoloured Twitch's, YouTube's and
+ *  Facebook's logos, which each of them forbids, so the marks carry fixed fills
+ *  that a `text-*` class cannot reach. `icon` is still given `text` by its
+ *  callers: that tints the lucide stand-ins (Rumble, unknown platforms), which
+ *  are nobody's trade mark. See components/platformGlyphs.tsx. */
 const ACCENT: Record<
   ChatPlatform,
   {

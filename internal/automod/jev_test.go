@@ -53,7 +53,11 @@ func jevServer(t *testing.T, a jevAnswer) (*httptest.Server, *atomic.Int32) {
 func testJev(srv *httptest.Server, tweak func(*JevConfig)) *Jev {
 	cfg := JevConfig{
 		Enabled: true, Endpoint: srv.URL, Model: JevDefaultModel,
-		Timeout: 2 * time.Second, MaxCallsPerHour: 500, Action: ActionFlag,
+		// A safety net against a hung server and nothing more: no test on this
+		// fixture is about the deadline. At 2s it fired on a heavily loaded
+		// machine, and an assertion about a 401 or a probability read "context
+		// deadline exceeded" instead.
+		Timeout: time.Minute, MaxCallsPerHour: 500, Action: ActionFlag,
 		TimeoutSeconds: 300, MinConfidence: 0.8, Instruction: "no abuse", Preset: "jev",
 	}
 	if tweak != nil {

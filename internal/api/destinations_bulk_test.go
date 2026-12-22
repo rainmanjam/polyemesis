@@ -25,9 +25,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -249,19 +251,77 @@ func TestBulkStartIsPacedAndBulkStopIsNot(t *testing.T) {
 	// Zero gaps is exact and does not move with the speed of the box -- and,
 	// unlike a ceiling derived from bulkStartPacing, it does not shrink when the
 	// interval does.
+	// A stop-all still running after 3s is waiting on something, and by the
+	// time the comparison below fails it has stopped. So look while it is.
+	var during atomic.Pointer[string]
+	snapshot := time.AfterFunc(3*time.Second, func() {
+		buf := make([]byte, 1<<20)
+		var ours []string
+		for _, g := range strings.Split(string(buf[:runtime.Stack(buf, true)]), "\n\n") {
+			if strings.Contains(g, "polyemesis/internal/") {
+				ours = append(ours, g)
+			}
+		}
+		all := strings.Join(ours, "\n\n")
+		during.Store(&all)
+	})
 	stopTook := timed("/api/v1/destinations/stop-all")
+	snapshot.Stop()
 	if got := gaps.Load(); got != 0 {
 		t.Errorf("stop-all left %d pacing gaps between %d destinations, want 0. Stops "+
 			"are deliberately not paced -- there is nothing for a gap to spread out.", got, n)
 	}
-	// AND RELATIVE TO START-ALL, which catches a delay that bypasses bulkPause
-	// -- a stray time.Sleep in the stop path -- without a hard-coded time. The
-	// same rows, the same writes and the same reconciles, so on any box a
-	// stop-all costs what a start-all costs less its (n-1) gaps; a stop-all
-	// that took as long as a paced start-all is spending the gaps somewhere.
+
+	// AND RELATIVE TO START-ALL, which catches a wait of any kind in the live
+	// stop path: a lock, a child or the store, as well as a sleep. The same rows
+	// and the same engine, less start-all's (n-1) gaps.
+	//
+	// A windows-latest runner has failed this twice, at 11.9s and 12.5s with no
+	// gap taken, and the cause is NOT KNOWN: start-all's own work in those runs
+	// was under 2s, so a slow box does not explain it. It is left able to fail,
+	// and prints where the request was when it does.
 	if stopTook >= startTook {
+		where := "not captured"
+		if p := during.Load(); p != nil {
+			where = *p
+		}
 		t.Errorf("stop-all took %v, at least as long as the paced start-all (%v) over the "+
-			"same %d destinations: something in the stop path is waiting", stopTook, startTook, n)
+			"same %d destinations: something in the stop path is waiting. Goroutines 3s in:\n%s",
+			stopTook, startTook, n, where)
+	}
+
+	// AND NO SLEEP, HOWEVER SHORT, which the comparison above cannot see: a
+	// stray time.Sleep or timer in the stop walk. Inside a synctest bubble the
+	// clock is fake and moves only when something waits on it, so what it reads
+	// afterwards is the time stop-all spent sleeping and nothing else.
+	//
+	// THE MANAGER IS STOPPED FIRST. The database has one connection, and a
+	// background loop outside the bubble handing it to a request inside one is
+	// a panic. Stopped, a reconcile reads the store and returns, so this covers
+	// the walk and what each row does, not an engine's own teardown.
+	//
+	// Mutation: put a time.Sleep in bulkSetDestinationsEnabled's stop walk. Red.
+	// The handler is called directly: the route's own gates want a signed-in
+	// session and a running programme, and neither is what is measured.
+	srv := serverUnderTest(t, h)
+	srv.mgr.Stop()
+	r := jsonRequest(t, http.MethodPost, "/api/v1/destinations/stop-all", bulkConfirmBodyFor("/api/v1/destinations/stop-all"))
+	var waited time.Duration
+	w := httptest.NewRecorder()
+	synctest.Test(t, func(t *testing.T) {
+		began := time.Now()
+		srv.handleStopAllDestinations(w, r)
+		waited = time.Since(began)
+	})
+	var answer struct {
+		Results []bulkDestResult `json:"results"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &answer); w.Code != http.StatusOK || err != nil || len(answer.Results) != n {
+		t.Fatalf("POST stop-all on the quiet server: %d %s", w.Code, w.Body.String())
+	}
+	if waited != 0 {
+		t.Errorf("stop-all spent %v waiting on the clock over %d destinations, want none: "+
+			"something in the stop path is waiting", waited, n)
 	}
 }
 

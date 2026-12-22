@@ -69,9 +69,9 @@ concurrency:
 # which grants it to every job whether or not the job reads the repository --
 # Sonar's githubactions:S8264. `{}` here means a job that declares nothing gets
 # NOTHING, so a new job cannot inherit a token by being added; it has to ask.
-# Each job below states what it needs, and `contents: read` is all any of them
-# needs: nothing in this file writes to the repository, opens an issue, or
-# pushes a package.
+# Each job below states what it needs. For every scan that is `contents: read`:
+# nothing in this file writes to the repository or pushes a package. The one
+# exception is the `alert` job at the bottom, which may write issues.
 permissions: {}
 
 jobs:
@@ -710,3 +710,40 @@ jobs:
           print(f"{len(errs)} ERROR-severity findings, {len(results)} total")
           sys.exit(1 if errs else 0)
           PY
+
+  # Somebody has to hear about it. A red scheduled run blocks nothing and is
+  # easy never to see, so a failure on main opens one issue and a later full
+  # pass closes it. What opens, comments or stays quiet is decided by
+  # scripts/security-alert.sh and tested by scripts/test-security-alert.sh.
+  #
+  # NEEDS THE MATRIX, NOT THE `npm-audit` SHIM: the shim turns a cancelled
+  # matrix into a failure, and a cancelled scan is not a finding.
+  #
+  # `!cancelled()` rather than `always()`: it still runs when a scan failed,
+  # and stays out of the way when the run itself was cancelled. Schedule and
+  # push on main only -- never a pull request, and not a manual dispatch.
+  alert:
+    name: security-failure-alert
+    needs: [govulncheck, npm-audit, gitleaks, semgrep]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push') }}
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open, update or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # Assigned, because GitHub notifies an assignee whatever their watch settings.
+          ALERT_ASSIGNEE: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT_GOVULNCHECK: ${{ needs.govulncheck.result }}
+          RESULT_NPM_AUDIT: ${{ needs.npm-audit.result }}
+          RESULT_GITLEAKS: ${{ needs.gitleaks.result }}
+          RESULT_SEMGREP: ${{ needs.semgrep.result }}
+        run: ./scripts/security-alert.sh
