@@ -116,6 +116,23 @@ for an install with a publicly trusted certificate.
 [TLS.md](TLS.md#trusting-the-self-signed-ca) covers the CA itself and
 [what trusting it grants](TLS.md#what-trusting-the-ca-grants).
 
+## Starter layout
+
+The plugin comes with one ready-made page for the 15-key Stream Deck, the
+Stream Deck + and the Stream Deck Neo. The Stream Deck app offers it when you
+install the plugin. It does not switch your deck to it, so installing never
+changes what is on a deck during a show: pick the **Polyemesis** profile
+yourself when you want it.
+
+| Deck | Keys ready to use | Left for you to fill in |
+| --- | --- | --- |
+| Stream Deck (15 keys) | Viewers, Go live, Record, Stop all, Failover | five Destination keys (top row) |
+| Stream Deck + | Go live, Record, Stop all, Failover; Meter and Viewers dials | four Destination keys, two Track gain dials |
+| Stream Deck Neo | Viewers, Go live, Record, Stop all, Failover | three Destination keys; the Infobar is empty |
+
+The keys work once the plugin is [paired](#pairing). To fill in a blank key or
+dial, select it in the Stream Deck app and choose the destination or track.
+
 ## The keys
 
 A stop is a **hold**, because stopping a YouTube destination ends its broadcast
