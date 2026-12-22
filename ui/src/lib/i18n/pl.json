@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "Wypowiedzi użytkownika {name} i możliwe działania",
   "chatpage.noUserId": "{name} — {platform} nie przesłał identyfikatora użytkownika dla tej wiadomości, więc nie można jej moderować",
   "chatpage.deleteFrom": "Usuń wiadomość od {name}",
+  "chatpage.openChannelOnYouTube": "Otwórz kanał {name} w YouTube",
   "chatpage.messageRole": "wiadomość czatu",
   "chatpage.deleteOnPlatform": "Usuń na platformie, z której pochodzi",
   "chatpage.newCount": "Nowe: {count}",

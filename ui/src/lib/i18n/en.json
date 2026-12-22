@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "What {name} has said, and what to do about it",
   "chatpage.noUserId": "{name} — {platform} sent no user id for this message, so it cannot be moderated",
   "chatpage.deleteFrom": "Delete message from {name}",
+  "chatpage.openChannelOnYouTube": "Open {name}'s channel on YouTube",
   "chatpage.messageRole": "chat message",
   "chatpage.deleteOnPlatform": "Delete on the platform it came from",
   "chatpage.newCount": "{count} new",

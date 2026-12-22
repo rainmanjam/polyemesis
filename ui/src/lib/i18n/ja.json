@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "{name} の発言と、取れる対応",
   "chatpage.noUserId": "{name} — {platform} はこのメッセージのユーザー ID を送ってこなかったため、モデレートできません",
   "chatpage.deleteFrom": "{name} のメッセージを削除",
+  "chatpage.openChannelOnYouTube": "YouTube で {name} のチャンネルを開く",
   "chatpage.messageRole": "チャットメッセージ",
   "chatpage.deleteOnPlatform": "送信元のプラットフォームで削除",
   "chatpage.newCount": "新着 {count} 件",

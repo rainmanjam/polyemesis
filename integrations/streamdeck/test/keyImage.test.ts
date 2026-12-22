@@ -81,7 +81,14 @@ describe("the mark", () => {
 
   it("draws each mark's Simple Icons path verbatim, the same path the console uses", () => {
     const ui = readFileSync(join(ROOT, "..", "..", "ui", "src", "components", "platformGlyphs.tsx"), "utf8");
-    const paths = [...ui.matchAll(/glyph\(\s*"([^"]+)",\s*"([^"]+)"/g)].map((m) => [m[1]!.toLowerCase(), m[2]!]);
+    // Each console mark is glyph("Name", [{ d, fill }, ...]). The Simple Icons
+    // path is the one part not filled WHITE: YouTube's play triangle and the
+    // disc behind Facebook's "f" are the console's additions, not the mark.
+    const paths = [...ui.matchAll(/glyph\(\s*"([^"]+)",\s*\[([\s\S]*?)\]\);/g)].map((m) => {
+      const brand = [...m[2]!.matchAll(/d:\s*"([^"]+)",?\s*fill:\s*(\w+)/g)].filter((p) => p[2] !== "WHITE");
+      expect(brand, m[1]).toHaveLength(1);
+      return [m[1]!.toLowerCase(), brand[0]![1]!];
+    });
     expect(paths.map(([n]) => n).sort()).toEqual([...MARKED].sort());
     for (const [platform, d] of paths) {
       const svg = layoutSvg(destinationLayout("live", { platform: platform!, name: "n" }, 1));

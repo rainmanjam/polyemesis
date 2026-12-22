@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "O que {name} disse e o que fazer a respeito",
   "chatpage.noUserId": "{name} — {platform} não enviou ID de usuário para esta mensagem, então ela não pode ser moderada",
   "chatpage.deleteFrom": "Excluir mensagem de {name}",
+  "chatpage.openChannelOnYouTube": "Abrir o canal de {name} no YouTube",
   "chatpage.messageRole": "mensagem do chat",
   "chatpage.deleteOnPlatform": "Excluir na plataforma de origem",
   "chatpage.newCount": "{count} novas",

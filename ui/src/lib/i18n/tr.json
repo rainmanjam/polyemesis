@@ -2554,6 +2554,7 @@
   "chatpage.moderateUserTitle": "{name} ne yazdı ve ne yapılabilir",
   "chatpage.noUserId": "{name} — {platform} bu mesaj için kullanıcı kimliği göndermedi, bu yüzden denetlenemez",
   "chatpage.deleteFrom": "{name} kullanıcısının mesajını sil",
+  "chatpage.openChannelOnYouTube": "{name} kanalını YouTube'da aç",
   "chatpage.messageRole": "sohbet iletisi",
   "chatpage.deleteOnPlatform": "Geldiği platformda sil",
   "chatpage.newCount": "{count} yeni",
