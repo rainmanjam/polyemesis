@@ -1,5 +1,5 @@
 import { DEFAULT_LISTENERS, WIRE } from "@/lib/contract/wire";
-import { createContext, useContext, useEffect, useId, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCopy } from "@/hooks/useCopy";
 import { urlCarriesCredential } from "@/lib/credential-url";
 import { SecretCode } from "@/components/SecretCode";
@@ -371,15 +371,17 @@ export function SettingsPage() {
     }
   };
 
-  const clearMqttPassword = async () => {
+  const clearMqttPassword = async (): Promise<boolean> => {
     try {
       await api.putMqttPassword("");
       setSettings((prev) =>
         prev ? { ...prev, mqtt: { ...prev.mqtt, enabled: prev.mqtt?.enabled ?? false, hasPassword: false } } : prev,
       );
       toast.success(t("set.brokerPasswordCleared"));
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("set.couldNotClearThePassword"));
+      return false;
     }
   };
 
@@ -1225,20 +1227,35 @@ function PipelineSettings({
   settings: Settings;
   onSave: (s: Settings) => Promise<void>;
   onSaveMqtt: (s: Settings, password: string) => Promise<void>;
-  onClearMqttPassword: () => Promise<void>;
+  onClearMqttPassword: () => Promise<boolean>;
   saving: boolean;
   saveError: string | null;
 }>) {
   const t = useT();
   const tn = useTN();
   const [draft, setDraft] = useState(settings);
-  useEffect(() => setDraft(settings), [settings]);
+  // Clearing the broker password changes one flag of the stored settings, and
+  // must not reseed the tab over the operator's unsaved edits.
+  const clearing = useRef(false);
   // Held here and never seeded from the server: the password is not in the
   // settings payload at all, so there is nothing to seed it FROM. An empty box
   // means "leave the stored one alone", which is why saving it is a separate
   // call rather than part of the settings PUT.
   const [mqttPassword, setMqttPassword] = useState("");
-  useEffect(() => setMqttPassword(""), [settings]);
+  useEffect(() => {
+    if (clearing.current) {
+      clearing.current = false;
+      setDraft((d) => ({ ...d, mqtt: { ...d.mqtt, enabled: d.mqtt?.enabled ?? false, hasPassword: false } }));
+      return;
+    }
+    setDraft(settings);
+    setMqttPassword("");
+  }, [settings]);
+  const clearPassword = async () => {
+    setMqttPassword("");
+    clearing.current = true;
+    if (!(await onClearMqttPassword())) clearing.current = false;
+  };
 
   // ONE SAVE FOR THE TAB, and it is a CONTROL rather than a warning.
   //
@@ -1981,10 +1998,7 @@ function PipelineSettings({
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setMqttPassword("");
-                      void onClearMqttPassword();
-                    }}
+                    onClick={() => void clearPassword()}
                   >
                     {t("i18nSweep.clearStoredPassword")}
                   </Button>

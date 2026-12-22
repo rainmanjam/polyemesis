@@ -55,6 +55,7 @@ vi.mock("@/lib/api", async () => {
     ...actual,
     api: {
       getSettings: () => Promise.resolve(settings),
+      putMqttPassword: () => Promise.resolve({}),
       listSources: () => Promise.resolve(sources),
       system: () => Promise.resolve({ version: "test", ffmpeg: {}, dataDir: "/var/lib/polyemesis/a/very/long/path/for/the/data/dir" }),
       putSettings: (next: Settings) => (refuse ? Promise.reject(new Error("refused by the server")) : Promise.resolve(next)),
@@ -185,6 +186,29 @@ describe("Settings saves show the kit SaveStatus, not a success toast (A95)", ()
     await edit("500");
     fireEvent.click(save);
     await waitFor(() => expect(statusNear(save)?.getAttribute("data-save-state")).toBe("failed"), { timeout: 5000 });
+  });
+
+  it("Pipeline: clearing the broker password alone leaves nothing to save", async () => {
+    settings.mqtt = { enabled: true, hasPassword: true } as Settings["mqtt"];
+    open("/settings?tab=pipeline");
+    fireEvent.click(await screen.findByRole("button", { name: T("i18nSweep.clearStoredPassword") }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: T("i18nSweep.clearStoredPassword") })).toBeNull());
+    const save = screen.getByRole("button", { name: new RegExp(T("set.savePipeline")) }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+  });
+
+  it("Pipeline: clearing the broker password keeps the tab's unsaved edits", async () => {
+    settings.mqtt = { enabled: true, hasPassword: true } as Settings["mqtt"];
+    open("/settings?tab=pipeline");
+    const stagger = (await screen.findByLabelText(T("set.stagger"))) as HTMLInputElement;
+    await waitFor(() => {
+      if (stagger.value !== "250") fireEvent.change(stagger, { target: { value: "250" } });
+      expect(stagger.value).toBe("250");
+    });
+    const clear = screen.getByRole("button", { name: T("i18nSweep.clearStoredPassword") });
+    fireEvent.click(clear);
+    await waitFor(() => expect(screen.queryByRole("button", { name: T("i18nSweep.clearStoredPassword") })).toBeNull());
+    expect(stagger.value).toBe("250");
   });
 
   it("Platforms: Save credentials says Saved beside the button", async () => {
