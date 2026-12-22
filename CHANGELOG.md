@@ -24,6 +24,8 @@ its first tagged release.
   in plain text when the name does not already contain it. The neutral
   transmitter for custom RTMP destinations is gone too, and the plugin no
   longer ships the Simple Icons marks or their licence notice.
+- The Stream Deck plugin package carries the licences of the open-source
+  packages bundled into it, and its author is written "Polyemesis".
 - The Go live sheet stacks each destination as a card on phones.
 - On touch screens the chat delete button has a 24px target.
 
