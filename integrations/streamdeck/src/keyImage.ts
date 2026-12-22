@@ -34,7 +34,7 @@ const TILE_RADIUS = 0.14 * FACE;
 
 /** The room at the top and sides that the words keep clear of. */
 export const BAND = { x: 11, y: 11, right: 11 } as const;
-/** The name's largest and smallest sizes. 22/144 is the title's own size (11 px on a 72 px key). */
+/** The name's largest and smallest sizes, either side of the title's own 22/144 (11 px on a 72 px key). */
 export const NAME_MAX_PX = 34;
 export const NAME_MIN_PX = 20;
 

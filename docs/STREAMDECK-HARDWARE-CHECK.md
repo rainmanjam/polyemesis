@@ -95,7 +95,7 @@ For each key action, on the hardware rather than the app's preview:
       overlapping them. No platform logo or icon. Check a destination whose name
       does not say its platform (two lines), one named "Twitch" (one line), a
       custom RTMP one (one line), a long name (shrunk, then cut with "…") and,
-      on a warning face, dark text.
+      on a warning face, dark text. Each line of text is centred on the key.
       Switch a key between Live, Starting and Failed: the image follows the
       state every time. Tap one with a read token: the padlock face replaces it.
 - [ ] Idle, live and error faces are told apart by colour **and** label, not by
