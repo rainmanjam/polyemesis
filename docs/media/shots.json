@@ -121,10 +121,8 @@
       "scene": "full",
       "test": "chat — four platforms in one hub",
       "screen": "/chat",
-      "site": true,
-      "usedBy": [
-        "web/src/data/features.mjs"
-      ],
+      "site": false,
+      "usedBy": [],
       "exception": "fixture-messages",
       "allowFailedWords": []
     },
@@ -282,6 +280,21 @@
         "offline"
       ],
       "caption": "The viewer readout reads Offline because the demo accounts are fixtures and are not streaming: the capture stubs each account's /platforms/accounts/<id>/stats with live: false."
+    },
+    {
+      "file": "23-moderation.png",
+      "scene": "full",
+      "test": "automod — the rules, and the matrix that grants them",
+      "screen": "/settings",
+      "site": true,
+      "usedBy": [
+        "web/src/data/features.mjs"
+      ],
+      "exception": "clip",
+      "allowFailedWords": [
+        "fail"
+      ],
+      "caption": "The page below this clip carries the same static Model checker help text as 20-automod.png (\"fails\", \"both fail\"); no checker is failing, and the clip does not show it."
     },
     {
       "file": "dashboard-1-programme.png",

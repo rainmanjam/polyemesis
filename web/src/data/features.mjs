@@ -28,10 +28,10 @@ export const SCREENS = [
   },
   {
     id: "chat",
-    shot: "09-chat.png",
-    alt: "polyemesis chat timeline merging YouTube, Twitch, Kick and Facebook messages, with platform toggles above, a poll result marked as sent by polyemesis, and a send box whose chips show YouTube and Twitch selected and Kick not",
+    shot: "23-moderation.png",
+    alt: "polyemesis moderation settings: a recommended protection card with switches for slurs, doxxing, scams, spam and impersonation, beside a card of pattern rules named Link spam and Shouting, each with its own pattern",
     caption:
-      "One timeline across four connected platforms with a toggle for each, and a send box that goes to the live platforms by default, with a chip to add any other.",
+      "Moderation for the merged timeline: a protection pack with a switch per category, next to pattern rules you write yourself.",
   },
   {
     id: "recordings",

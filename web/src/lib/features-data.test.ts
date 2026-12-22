@@ -25,7 +25,7 @@ const everything = JSON.stringify({ SCREENS, LEAD, ROOMS, INPUTS, FAILOVER_FACTS
 describe("the features data", () => {
   it("has four screenshot sections, each with its own picture and alt text", () => {
     expect(SCREENS.map((s) => s.id)).toEqual(["audio", "inputs", "chat", "recordings"]);
-    expect(SCREENS.map((s) => s.shot)).toEqual(["02-routing.png", "05-sources.png", "09-chat.png", "15-recordings.png"]);
+    expect(SCREENS.map((s) => s.shot)).toEqual(["02-routing.png", "05-sources.png", "23-moderation.png", "15-recordings.png"]);
     expect(new Set(SCREENS.map((s) => s.shot)).size).toBe(4);
     expect(new Set(SCREENS.map((s) => s.alt)).size).toBe(4);
   });

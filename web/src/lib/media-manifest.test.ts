@@ -118,6 +118,7 @@ describe("docs/media/shots.json", () => {
     expect(by("22-platforms-connected.png")).toBe("fixture-responses");
     expect(by("02-routing-hero.png")).toBe("clip");
     expect(by("07-monitoring.png")).toBe("framed");
-    expect(manifest.shots.filter((s) => s.exception !== null)).toHaveLength(4);
+    expect(by("23-moderation.png")).toBe("clip");
+    expect(manifest.shots.filter((s) => s.exception !== null)).toHaveLength(5);
   });
 });
