@@ -35,6 +35,10 @@ its first tagged release.
 - The client address used for sign-in limits and the audit log is read from
   every `X-Forwarded-For` line, not only the first.
 - The CUDA and VAAPI images set `/data` to 0750, as the default image does.
+- es-toolkit 1.54.0 in the console and website, and domutils 4.1.2 in the
+  website build, for the advisories published on 2026-12-22. Neither the
+  console's charts nor the website's diagrams use the affected es-toolkit
+  function.
 
 ### Fixed
 

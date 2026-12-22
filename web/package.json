@@ -37,9 +37,10 @@
     "vitest": "^5.1.1",
     "wrangler": "4.173.1"
   },
-  "//overrides": "lodash-es is pulled in by chevrotain, which mermaid 12 added. Versions up to 4.17.23 carry GHSA-r5fr-rjxr-66jc (code injection via _.template) and GHSA-f23m-r3pf-42rh (prototype pollution in _.unset/_.omit); 4.18.1 is clean. chevrotain has not moved, and npm audit fix would downgrade mermaid back to 11 rather than fix the dependency. The override DEDUPES -- one lodash-es at 4.18.1, no nested copy -- so nothing is shadowed. REMOVE THIS once chevrotain ships a release depending on >=4.18.1.",
+  "//overrides": "lodash-es is pulled in by chevrotain, which mermaid 12 added. Versions up to 4.17.23 carry GHSA-r5fr-rjxr-66jc (code injection via _.template) and GHSA-f23m-r3pf-42rh (prototype pollution in _.unset/_.omit); 4.18.1 is clean. chevrotain has not moved, and npm audit fix would downgrade mermaid back to 11 rather than fix the dependency. The override DEDUPES -- one lodash-es at 4.18.1, no nested copy -- so nothing is shadowed. REMOVE THIS once chevrotain ships a release depending on >=4.18.1. css-select is pulled in by svgo (astro's build); 6.x pins domutils 3, which carries GHSA-42h4-gpjh-8xhf and four related slow-parsing advisories, fixed in 4.1.0. REMOVE css-select once svgo depends on ^7.",
   "overrides": {
     "lodash-es": "^4.18.1",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "css-select": "^7.0.0"
   }
 }
