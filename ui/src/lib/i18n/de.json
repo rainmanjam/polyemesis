@@ -1788,6 +1788,8 @@
   "save.saving": "Wird gespeichert…",
   "save.saved": "Gespeichert",
   "save.failed": "Nicht gespeichert. Erneut versuchen.",
+  "save.leaveTitle": "Ohne Speichern verlassen?",
+  "save.leaveBody": "Ihre Änderungen hier wurden nicht gespeichert. Beim Verlassen werden sie verworfen.",
   "stats.checking": "Wird abgefragt…",
   "stats.noCount": "Keine Zuschauerzahl",
   "stats.notReported": "Zuschauerzahl nicht übermittelt",

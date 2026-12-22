@@ -1788,6 +1788,8 @@
   "save.saving": "保存中…",
   "save.saved": "保存しました",
   "save.failed": "保存できませんでした。もう一度お試しください。",
+  "save.leaveTitle": "保存せずに移動しますか？",
+  "save.leaveBody": "ここでの変更は保存されていません。移動すると破棄されます。",
   "stats.checking": "確認中…",
   "stats.noCount": "視聴者数なし",
   "stats.notReported": "視聴者数は報告されていません",

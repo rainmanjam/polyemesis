@@ -1788,6 +1788,8 @@
   "save.saving": "Guardando…",
   "save.saved": "Guardado",
   "save.failed": "No se guardó. Inténtalo de nuevo.",
+  "save.leaveTitle": "¿Salir sin guardar?",
+  "save.leaveBody": "Los cambios que has hecho aquí no se han guardado. Si sales, se descartarán.",
   "stats.checking": "Comprobando…",
   "stats.noCount": "Sin recuento de espectadores",
   "stats.notReported": "El recuento de espectadores no se ha informado",

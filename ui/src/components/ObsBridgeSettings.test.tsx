@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ObsBridgeSettings } from "./ObsBridgeSettings";
+import { hasUnsavedChanges } from "@/lib/unsavedChanges";
 import type { ObsConfig, ObsResponse } from "@/lib/types";
 
 /* The OBS bridge section (#16). The server decides everything -- the stop
@@ -101,6 +102,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("the OBS bridge settings", () => {
+  it("holds an unsaved edit for the leave prompt until it is saved", async () => {
+    render(<ObsBridgeSettings />);
+    await screen.findByTestId("obs-status");
+    expect(hasUnsavedChanges()).toBe(false);
+    const url = screen.getByDisplayValue("ws://192.168.1.20:4455");
+    fireEvent.change(url, { target: { value: "ws://192.168.1.21:4455" } });
+    expect(hasUnsavedChanges()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
+  });
+
   it("shows the connection the server reports and what the bridge last did", async () => {
     render(<ObsBridgeSettings />);
     const status = await screen.findByTestId("obs-status");
