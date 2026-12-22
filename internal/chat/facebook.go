@@ -19,6 +19,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
@@ -92,9 +93,11 @@ type FacebookAdapter struct {
 	// lastSeen is the newest comment timestamp delivered so far. Facebook
 	// returns the thread newest-first with no cursor that survives a restart,
 	// so this timestamp is what stops the same comments being redelivered every
-	// poll. The Hub's dedupe catches anything that slips through the equal-time
-	// boundary.
-	lastSeen time.Time
+	// poll. The times are whole seconds, so a comment at lastSeen itself may be
+	// new: atLastSeen holds the ids already delivered in that second. The Hub's
+	// dedupe is not relied on, as other platforms' traffic can push an id out.
+	lastSeen   time.Time
+	atLastSeen map[string]bool
 	// pageID, pageTok and pageExpiry cache the resolved Page access.
 	pageID, pageTok string
 	pageExpiry      time.Time
@@ -277,7 +280,10 @@ func (f *FacebookAdapter) backoffAfterError(err error, interval *time.Duration) 
 
 func (f *FacebookAdapter) Run(ctx context.Context, sink Receiver) error {
 	f.mu.Lock()
-	f.lastSeen = f.cfg.Now().Add(-fbDefaultBackfill)
+	// Never moved backwards: a reconnect must not read delivered comments again.
+	if start := f.cfg.Now().Add(-fbDefaultBackfill); start.After(f.lastSeen) {
+		f.lastSeen, f.atLastSeen = start, nil
+	}
 	f.mu.Unlock()
 	f.resetReactions()
 
@@ -353,29 +359,37 @@ func (f *FacebookAdapter) poll(ctx context.Context, videoID string, sink Receive
 	}
 
 	f.mu.Lock()
-	seenBefore := f.lastSeen
+	seenBefore, seenIDs := f.lastSeen, f.atLastSeen
 	f.mu.Unlock()
 
-	newest := seenBefore
+	// newestIDs is the ids delivered in the newest second, for the next poll.
+	newest, newestIDs := seenBefore, maps.Clone(seenIDs)
+	if newestIDs == nil {
+		newestIDs = map[string]bool{}
+	}
 	// Walked backwards so the oldest of the new comments is delivered first
 	// and the pane reads in conversation order.
 	delivered := 0
 	for i := len(out.Data) - 1; i >= 0; i-- {
 		c := out.Data[i]
 		m, ok := f.messageFrom(c)
-		if !ok || !m.At.After(seenBefore) {
+		if !ok || m.At.Before(seenBefore) || (m.At.Equal(seenBefore) && seenIDs[m.ID]) {
 			continue
 		}
 		if m.At.After(newest) {
 			newest = m.At
+			clear(newestIDs)
+		}
+		if m.At.Equal(newest) {
+			newestIDs[m.ID] = true
 		}
 		delivered++
 		sink.Deliver(m)
 	}
 
 	f.mu.Lock()
-	if newest.After(f.lastSeen) {
-		f.lastSeen = newest
+	if !newest.Before(f.lastSeen) {
+		f.lastSeen, f.atLastSeen = newest, newestIDs
 	}
 	f.mu.Unlock()
 	return delivered, nil
