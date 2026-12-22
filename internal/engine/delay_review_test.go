@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -102,4 +103,94 @@ func TestALevelChangeWithNoFFmpegBehindTheDelayKeepsTheBuffer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// fakeFFmpegEngine is a store engine whose FFmpeg is this test binary, standing
+// in for a child (see TestMain).
+func fakeFFmpegEngine(t *testing.T) *Engine {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every child stays up until it is stopped, unless a test says otherwise:
+	// left alone the binary would refuse FFmpeg's flags and exit at once.
+	t.Setenv(engineFakeChildCaptionTap, "hold")
+	e, _ := storeEngine(t)
+	e.tools.FFmpeg = self
+	t.Cleanup(func() { e.Stop() })
+	return e
+}
+
+// The re-probe is for a child that started before there was audio to look at.
+// One still waiting for its delay has not started, and a held one was refused:
+// restarting either does harm.
+func TestTheReprobeLeavesAWaitingAndAHeldDestinationAlone(t *testing.T) {
+	t.Run("filling its delay", func(t *testing.T) {
+		e := fakeFFmpegEngine(t)
+		row := delayedRow(t, e)
+		if err := e.startDest(delayPlan(row), e.hub, 0); err != nil {
+			t.Fatalf("startDest: %v", err)
+		}
+		d := destOf(e, row.ID)
+		e.reprobeDestinationsThatNeverPublished("test")
+		time.Sleep(300 * time.Millisecond)
+		if st := d.proc.Status().State; st != supervisor.StateStopped {
+			t.Fatalf("the FFmpeg is %q before any delayed data exists", st)
+		}
+	})
+
+	t.Run("held", func(t *testing.T) {
+		t.Setenv(engineFakeChildEchoLast, "[rtmp @ 0x1] Server error: authentication failed for ")
+		e := fakeFFmpegEngine(t)
+		row := testDestination(0, nil)
+		row.SourceID = &e.sourceID
+		row.Resilience = db.DestResilience{MinBackoffSeconds: 1, MaxBackoffSeconds: 1}
+		row, err := e.store.CreateDestination(row)
+		if err != nil {
+			t.Fatalf("CreateDestination: %v", err)
+		}
+		if err := e.startDest(delayPlan(row), e.hub, 0); err != nil {
+			t.Fatalf("startDest: %v", err)
+		}
+		d := destOf(e, row.ID)
+		held := func() bool {
+			st := d.proc.Status()
+			return st.State == supervisor.StateFailed && st.Reason != nil && st.Reason.Held
+		}
+		eventually(t, "the destination to be held", 20*time.Second, held)
+		e.reprobeDestinationsThatNeverPublished("test")
+		time.Sleep(300 * time.Millisecond)
+		if !held() {
+			t.Fatalf("the re-probe lifted the hold: the process is %q", d.proc.Status().State)
+		}
+	})
+
+	t.Run("running and never published is still restarted", func(t *testing.T) {
+		e := fakeFFmpegEngine(t)
+		row := testDestination(0, nil)
+		row.SourceID = &e.sourceID
+		row, err := e.store.CreateDestination(row)
+		if err != nil {
+			t.Fatalf("CreateDestination: %v", err)
+		}
+		if err := e.startDest(delayPlan(row), e.hub, 0); err != nil {
+			t.Fatalf("startDest: %v", err)
+		}
+		d := destOf(e, row.ID)
+		eventually(t, "the child to run", 10*time.Second, func() bool {
+			return d.proc.Status().State == supervisor.StateRunning
+		})
+		time.Sleep(300 * time.Millisecond)
+		before := d.proc.Status()
+		if before.State != supervisor.StateRunning || before.Restarts != 0 {
+			t.Fatalf("the child did not stay up: %q after %d restarts", before.State, before.Restarts)
+		}
+		pid := before.PID
+		e.reprobeDestinationsThatNeverPublished("test")
+		eventually(t, "a new child", 20*time.Second, func() bool {
+			st := d.proc.Status()
+			return st.State == supervisor.StateRunning && st.PID != pid
+		})
+	})
 }
