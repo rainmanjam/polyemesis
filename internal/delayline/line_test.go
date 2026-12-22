@@ -349,8 +349,10 @@ func TestCloseCutsTheTailAndDeletesTheSpill(t *testing.T) {
 	rec := &recorder{}
 	l := newTestLine(t, delay, rec, nil)
 	sendAll(t, l, 100)
-	waitFor(t, "the line to take all 100 datagrams", 10*time.Second, func() bool {
-		return l.Ingested() == 100
+	// One is enough to have a tail; asking for all 100 would fail on a single
+	// datagram the loopback dropped.
+	waitFor(t, "the line to take a datagram", 10*time.Second, func() bool {
+		return l.Ingested() > 0
 	})
 	drained := l.Drain()
 	if _, held := l.buf.NextDue(); !held {
