@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { OverlayEditor } from "./OverlaySettings";
 import { ChatOverlayView } from "./overlay/ChatOverlayView";
+import { hasUnsavedChanges } from "@/lib/unsavedChanges";
 import type { ChatOverlay, OverlayPreset, OverlayStyle } from "@/lib/overlay";
 
 const updateOverlay = vi.fn(async () => ({}));
@@ -74,6 +75,13 @@ describe("the overlay style editor", () => {
     expect(log.style.fontSize).toBe("40px");
     expect(screen.getByText(/Unsaved changes/)).toBeTruthy();
     expect(updateOverlay).not.toHaveBeenCalled();
+  });
+
+  it("holds an unsaved edit for the leave prompt, and nothing before it", () => {
+    render(<OverlayEditor overlay={overlay()} meta={meta} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+    expect(hasUnsavedChanges()).toBe(false);
+    fireEvent.change(screen.getByLabelText("Font size (px)"), { target: { value: "40" } });
+    expect(hasUnsavedChanges()).toBe(true);
   });
 
   it("clamps a number to the server's bounds", () => {

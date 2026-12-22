@@ -109,3 +109,17 @@ func TestProxiesOffIgnoresExtraAndHeaders(t *testing.T) {
 		t.Errorf("ClientIP with trust off = %q, want the socket address", got)
 	}
 }
+
+// A forwarded header can arrive as several header lines, not one comma list:
+// a client may send its own line and the trusted proxy may append another.
+// Only the rightmost hop is the one the proxy saw, so ClientIP must read every
+// line, not just the first.
+func TestClientIPReadsEveryForwardedForLine(t *testing.T) {
+	p := NewProxies(true, nil, nil)
+	r := fromPeer("127.0.0.1:1", "", "")
+	r.Header.Add("X-Forwarded-For", "203.0.113.9")
+	r.Header.Add("X-Forwarded-For", "198.51.100.7")
+	if got := ClientIP(r, p); got != "198.51.100.7" {
+		t.Errorf("ClientIP with two X-Forwarded-For lines = %q, want the last hop 198.51.100.7", got)
+	}
+}

@@ -1,5 +1,5 @@
 import { DEFAULT_LISTENERS, WIRE } from "@/lib/contract/wire";
-import { createContext, useContext, useEffect, useId, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCopy } from "@/hooks/useCopy";
 import { urlCarriesCredential } from "@/lib/credential-url";
 import { SecretCode } from "@/components/SecretCode";
@@ -148,6 +148,7 @@ import type {
   TlsStatus,
 } from "@/lib/types";
 import { MoreAbout } from "@/components/MoreAbout";
+import { useUnsavedChanges } from "@/lib/unsavedChanges";
 import { SaveStatus } from "@/components/SaveStatus";
 import { useSaveModel, useSaveOutcome } from "@/lib/saveModel";
 
@@ -371,15 +372,17 @@ export function SettingsPage() {
     }
   };
 
-  const clearMqttPassword = async () => {
+  const clearMqttPassword = async (): Promise<boolean> => {
     try {
       await api.putMqttPassword("");
       setSettings((prev) =>
         prev ? { ...prev, mqtt: { ...prev.mqtt, enabled: prev.mqtt?.enabled ?? false, hasPassword: false } } : prev,
       );
       toast.success(t("set.brokerPasswordCleared"));
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("set.couldNotClearThePassword"));
+      return false;
     }
   };
 
@@ -738,6 +741,7 @@ function IngestSettings({
   // reseeded while clean, kept while dirty, and the Save button says Unsaved,
   // Saving, Saved or Couldn't save beside it.
   const model = useSaveModel<Settings>({ stored: settings, onSave, equal: sameSettings });
+  useUnsavedChanges(model.dirty);
   const draft = model.draft;
   const setDraft = model.setDraft;
   // This page had no idea whether a broadcast was running: it never read live
@@ -1047,6 +1051,7 @@ function ListenerPortsOnly({
     onSave: (listeners) => onSave({ ...settings, listeners }),
     equal: sameSettings,
   });
+  useUnsavedChanges(model.dirty);
   const listeners = model.draft;
   return (
     <ListenerPortsCard
@@ -1225,20 +1230,35 @@ function PipelineSettings({
   settings: Settings;
   onSave: (s: Settings) => Promise<void>;
   onSaveMqtt: (s: Settings, password: string) => Promise<void>;
-  onClearMqttPassword: () => Promise<void>;
+  onClearMqttPassword: () => Promise<boolean>;
   saving: boolean;
   saveError: string | null;
 }>) {
   const t = useT();
   const tn = useTN();
   const [draft, setDraft] = useState(settings);
-  useEffect(() => setDraft(settings), [settings]);
+  // Clearing the broker password changes one flag of the stored settings, and
+  // must not reseed the tab over the operator's unsaved edits.
+  const clearing = useRef(false);
   // Held here and never seeded from the server: the password is not in the
   // settings payload at all, so there is nothing to seed it FROM. An empty box
   // means "leave the stored one alone", which is why saving it is a separate
   // call rather than part of the settings PUT.
   const [mqttPassword, setMqttPassword] = useState("");
-  useEffect(() => setMqttPassword(""), [settings]);
+  useEffect(() => {
+    if (clearing.current) {
+      clearing.current = false;
+      setDraft((d) => ({ ...d, mqtt: { ...d.mqtt, enabled: d.mqtt?.enabled ?? false, hasPassword: false } }));
+      return;
+    }
+    setDraft(settings);
+    setMqttPassword("");
+  }, [settings]);
+  const clearPassword = async () => {
+    setMqttPassword("");
+    clearing.current = true;
+    if (!(await onClearMqttPassword())) clearing.current = false;
+  };
 
   // ONE SAVE FOR THE TAB, and it is a CONTROL rather than a warning.
   //
@@ -1259,6 +1279,7 @@ function PipelineSettings({
   // it and is never in the stored settings), so it takes the saving / failed /
   // saved half of the kit model and draws the same SaveStatus (A95).
   const outcome = useSaveOutcome();
+  useUnsavedChanges(dirty);
   const saveTab = () =>
     outcome.run(() =>
       pipelineSaveCarriesPassword(mqttPassword) ? onSaveMqtt(draft, mqttPassword) : onSave(draft),
@@ -1981,10 +2002,7 @@ function PipelineSettings({
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setMqttPassword("");
-                      void onClearMqttPassword();
-                    }}
+                    onClick={() => void clearPassword()}
                   >
                     {t("i18nSweep.clearStoredPassword")}
                   </Button>
@@ -2886,6 +2904,7 @@ export function PlatformCredCard({
   // server's reason, then rejects so the status line says Couldn't save.
   const outcome = useSaveOutcome();
   const credsDirty = clientSecret.trim() !== "" || clientId.trim() !== (creds?.clientId ?? "");
+  useUnsavedChanges(credsDirty);
   const save = () =>
     outcome.run(async () => {
       setBusy(true);

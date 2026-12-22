@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUnsavedChanges } from "@/lib/unsavedChanges";
 import { toast } from "sonner";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 
@@ -85,6 +86,8 @@ const EMPTY: ObsConfig = {
 export function ObsBridgeSettings() {
   const t = useT();
   const [draft, setDraft] = useState<ObsConfig | null>(null);
+  // The draft as the server last had it, for the unsaved-changes prompt.
+  const [stored, setStored] = useState<ObsConfig | null>(null);
   // Client-only keys for the scene rules; the rules themselves stay as sent.
   const sceneKeys = useRowKeys(draft?.scenes.length ?? 0);
   const [status, setStatus] = useState<ObsStatus | null>(null);
@@ -101,7 +104,9 @@ export function ObsBridgeSettings() {
       .then(([obs, srcs, ds, ps]) => {
         if (!live) return;
         const def = srcs.find((s) => s.isDefault) ?? srcs[0];
-        setDraft({ ...EMPTY, ...obs.config, sourceId: obs.config.sourceId ?? (def ? Number(def.id) : null) });
+        const loaded = { ...EMPTY, ...obs.config, sourceId: obs.config.sourceId ?? (def ? Number(def.id) : null) };
+        setDraft(loaded);
+        setStored(loaded);
         setStatus(obs.status);
         setSources(srcs);
         setDests(ds.map((d: DestinationWithRouting) => d.destination));
@@ -152,6 +157,7 @@ export function ObsBridgeSettings() {
       }
       const r = await api.putObs(draft);
       setDraft({ ...EMPTY, ...r.config });
+      setStored({ ...EMPTY, ...r.config });
       setStatus(r.status);
       toast.success(t("obs.saved"));
     } catch (e) {
@@ -165,10 +171,13 @@ export function ObsBridgeSettings() {
     try {
       await api.putObsPassword("");
       set({ hasPassword: false });
+      setStored((s) => (s ? { ...s, hasPassword: false } : s));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
+
+  useUnsavedChanges(password !== "" || JSON.stringify(draft) !== JSON.stringify(stored));
 
   if (loadError) {
     return <p className="text-sm text-down">{t("obs.loadFailed")}</p>;

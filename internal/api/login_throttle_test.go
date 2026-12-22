@@ -2,6 +2,8 @@ package api
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/rainmanjam/polyemesis/internal/config"
@@ -140,5 +142,31 @@ func TestTrustedProxiesListsAProxyThatIsNotLoopback(t *testing.T) {
 	}
 	if code := attemptLogin(t, h, bridge, "10.0.0.2", "wrong"); code != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401: a listed proxy's clients share one key", code)
+	}
+}
+
+// A body that does not decode still passed Try, which spent a token from the
+// budget every address shares. It must also count against the address that
+// sent it, or one client can drain that budget with junk and never be slowed.
+func TestMalformedLoginBodiesArePenalisedPerAddress(t *testing.T) {
+	_, h, _ := testServer(t, config.Config{})
+
+	send := func() *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader("{not json"))
+		r.RemoteAddr = "203.0.113.9:44444"
+		r.Header.Set("Content-Type", "application/json")
+		return do(t, h, r)
+	}
+	for i := 0; i < 6; i++ {
+		if w := send(); w.Code != http.StatusBadRequest {
+			t.Fatalf("attempt %d status = %d, want 400", i+1, w.Code)
+		}
+	}
+	w := send()
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("attempt 7 status = %d, want %d", w.Code, http.StatusTooManyRequests)
+	}
+	if w.Header().Get("Retry-After") == "" {
+		t.Error("no Retry-After on the throttled answer")
 	}
 }

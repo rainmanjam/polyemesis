@@ -203,7 +203,7 @@ COPY --from=build /out/polyemesis /usr/local/bin/polyemesis
 # host's number, supplied at run time. Inventing a group here would only make
 # a wrong GID look right.
 RUN useradd --system --uid 10001 --create-home --home-dir /home/polyemesis polyemesis \
- && mkdir -p /data && chown polyemesis:polyemesis /data
+ && mkdir -p /data && chown polyemesis:polyemesis /data && chmod 0750 /data
 VOLUME ["/data"]
 USER polyemesis
 WORKDIR /data

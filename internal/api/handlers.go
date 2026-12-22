@@ -191,6 +191,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 	if !decodeJSON(w, r, &req) {
+		// Try has already spent a token from the budget every address shares,
+		// so the sender is charged too: otherwise one client could drain that
+		// budget with junk and never be slowed itself.
+		wait := s.logins.Fail(ip)
+		s.log.Warn("unreadable login request", "remote", ip, "penalty", wait)
 		return
 	}
 
@@ -200,7 +205,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// One message for both wrong-user and wrong-password: no username oracle.
-	if user.Username != req.Username || !user.CheckPassword(req.Password) {
+	// The hash is checked before the username is looked at, so both take as
+	// long; `||` would skip it for a wrong name. A throttled request never gets
+	// this far.
+	passwordOK := user.CheckPassword(req.Password)
+	if user.Username != req.Username || !passwordOK {
 		wait := s.logins.Fail(ip)
 		s.log.Warn("failed login", "username", req.Username, "remote", ip, "penalty", wait)
 		// Only once the throttle has started imposing a delay, which is exactly

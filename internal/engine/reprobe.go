@@ -158,11 +158,15 @@ type reprobeTarget struct {
 // never published since it started is the only kind that can be holding a
 // characterisation taken before there was any audio to characterise.
 //
+// A delayed destination still filling is passed over: its processes have no
+// input yet and are started when the delayed data is due, and a restart here
+// would start them now.
+//
 // Caller holds e.mu.
 func destinationsNeedingReprobe(dests map[int64]*destination) []reprobeTarget {
 	var stuck []reprobeTarget
 	for _, d := range dests {
-		if d == nil || d.row == nil {
+		if d == nil || d.row == nil || (d.delay != nil && !d.delay.due) {
 			continue
 		}
 		// The backup is a second FFmpeg reading the same relay, and can be
@@ -217,7 +221,9 @@ func (e *Engine) reprobeDestinationsThatNeverPublished(reason string) {
 	e.mu.Unlock()
 
 	for _, t := range stuck {
-		if t.proc.Retired() {
+		// A held output was refused for a reason a new probe does not fix, and
+		// Restart is what lifts a hold: that is the operator's Retry to press.
+		if r := t.proc.Status().Reason; t.proc.Retired() || (r != nil && r.Held) {
 			continue
 		}
 		e.log.Warn("destination has published nothing and the ingest layout just changed; "+

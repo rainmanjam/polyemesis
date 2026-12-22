@@ -167,8 +167,8 @@ func (t *Throttle) Try(key string) time.Duration {
 	return 0
 }
 
-// Fail records a rejected credential check and returns the delay now imposed
-// on key.
+// Fail records a rejected credential check, or a sign-in request that could not
+// be read, and returns the delay now imposed on key.
 func (t *Throttle) Fail(key string) time.Duration {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -191,7 +191,7 @@ func (t *Throttle) Fail(key string) time.Duration {
 	return d
 }
 
-// Failures reports how many consecutive rejected credential checks key has
+// Failures reports how many consecutive failures (see Fail) key has
 // accumulated. Zero for an address that has never failed, and zero once
 // Succeed has run.
 //

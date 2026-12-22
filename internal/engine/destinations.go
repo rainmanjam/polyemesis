@@ -62,6 +62,10 @@ type destPlan struct {
 	vodDropped string
 }
 
+// heldForSpace is what a file destination says while the free-space guard has
+// halted writing to the recordings volume.
+const heldForSpace = "held: the recordings volume is nearly full; it starts again when space is freed"
+
 // planDestinations works out the desired state of every enabled destination,
 // including which upstream it reads and whether it can run at all.
 func (e *Engine) planDestinations(rows []*db.Destination, wantRends map[int64]string, src routing.Source, silenceSig string, provisional bool) map[int64]destPlan {
@@ -71,6 +75,15 @@ func (e *Engine) planDestinations(rows []*db.Destination, wantRends map[int64]st
 			continue
 		}
 		p := destPlan{row: row}
+		// The free-space guard has the last word on everything written to the
+		// recordings volume, as it has over the recorder. A plan error is what
+		// stops the FFmpeg, shows the reason, and starts it again once the
+		// halt lifts. Network destinations write nothing and are untouched.
+		if destWritesAFile(row) && e.recman != nil && !e.recman.RecordingAllowed() {
+			p.err = heldForSpace
+			plans[row.ID] = p
+			continue
+		}
 		upstream := destUpstream(row, wantRends, silenceSig, &p)
 
 		// provisional means the ingest could not be probed at all, so src is the
@@ -454,8 +467,12 @@ func (e *Engine) dropRepointed(d *destination) {
 
 // tryLiveApply sends one level-only change to a running process. It returns
 // the destination to tear down when the change fell back to a restart, nil
-// otherwise.
+// otherwise. A delayed destination with no FFmpeg running is never torn down:
+// the level is stored for its next start.
 func (e *Engine) tryLiveApply(c liveCandidate) *destination {
+	if e.storeLevelBehindDelay(c) {
+		return nil
+	}
 	err := liveApplyTo(c.d.proc, c.d.graph, c.p.compiled)
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -491,6 +508,22 @@ func (e *Engine) tryLiveApply(c liveCandidate) *destination {
 		e.restartCarry[c.id] = c.d.proc
 	}
 	return c.d
+}
+
+// storeLevelBehindDelay keeps a delayed destination with no FFmpeg to send a
+// command to, storing the level for its next spawn. False for any other one.
+func (e *Engine) storeLevelBehindDelay(c liveCandidate) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.dests[c.id] != c.d || !noChildBehindDelay(c.d, c.d.proc) {
+		return false
+	}
+	c.d.graph.set(c.p.compiled)
+	next := *c.d
+	next.compiled = c.p.compiled
+	e.dests[c.id] = &next
+	e.setLiveNoteLocked(c.id, liveNote{applied: AppliedRestart, reason: storedForNextStart})
+	return true
 }
 
 // startDestinations starts everything the plan wants that is not already
@@ -1058,6 +1091,13 @@ type destArgv struct {
 
 	mu  sync.Mutex
 	out string // the target the most recent build used
+}
+
+// target is where the most recent spawn was told to write.
+func (a *destArgv) target() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.out
 }
 
 // build is the argv for a spawn writing to out, built from the graph as it

@@ -384,7 +384,7 @@ func NewManager(log *slog.Logger, cfg config.Config, store *db.DB, tools *ffmpeg
 	// stops one with recording.enabled still on lives on the engines, not here.
 	m.recman = recording.New(log, store, cfg.RecordingsDir(), func() {
 		bus.Publish(events.TypeRecordings, nil)
-	}, recording.WithRecorderProbe(m.RecorderRunning))
+	}, recording.WithRecorderProbe(m.RecorderRunning), recording.WithWriterProbe(m.WritingFiles))
 	// Built here rather than in Start so a Manager that is never started still
 	// answers Scheduler() with a real runner: the runs page reads Last() and
 	// renders an empty report rather than nothing at all.
@@ -599,6 +599,8 @@ func (m *Manager) newEngineFor(id int64) (*Engine, error) {
 	// Before Start, so no destination this engine starts can miss a drain
 	// of the same id in another programme.
 	eng.drains = m.drains
+	// Before Start, which is what begins its sweep.
+	eng.recman.SetWriterProbe(m.WritingFiles)
 	return eng, nil
 }
 

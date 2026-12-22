@@ -10,7 +10,7 @@
 // VerifyDownload the object is also read back and re-hashed.
 //
 // Never the file being written: a recording segment is a candidate only once
-// it has been ffprobed (DurationMS > 0), is outside recording.LiveSet (the
+// it has been ffprobed (DurationMS > 0), is outside recording.Manager.LiveSet (the
 // same inference retention protects with), and has not been modified for the
 // settle window. Extras follow their master or the same settle rule.
 package offload
@@ -67,6 +67,9 @@ type Client interface {
 type Recordings interface {
 	Dir() string
 	Resolve(name string) (string, error)
+	// LiveSet names the recordings that may still be being written. See
+	// recording.Manager.LiveSet.
+	LiveSet(recs []db.Recording, segmentSeconds int, now time.Time) map[string]bool
 	// HoldForMissing reports whether rows for missing files must be kept
 	// because the directory may not be the volume they were recorded on. See
 	// recording.Manager.HoldForMissing.
@@ -493,7 +496,7 @@ func (s *Service) candidates() ([]candidate, error) {
 		return nil, err
 	}
 	now := s.now()
-	live := recording.LiveSet(recs, s.segSecs(), now)
+	live := s.rec.LiveSet(recs, s.segSecs(), now)
 	settled := now.Add(-SettleWindow)
 	out, finishedMasters := s.recordingCandidates(recs, live, settled)
 	dir := s.rec.Dir()

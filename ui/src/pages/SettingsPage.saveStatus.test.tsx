@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes } from "react-router";
 
 import type { PlatformAccount, PlatformCreds, Settings, SetupGuide } from "@/lib/types";
 
@@ -55,6 +55,7 @@ vi.mock("@/lib/api", async () => {
     ...actual,
     api: {
       getSettings: () => Promise.resolve(settings),
+      putMqttPassword: () => Promise.resolve({}),
       listSources: () => Promise.resolve(sources),
       system: () => Promise.resolve({ version: "test", ffmpeg: {}, dataDir: "/var/lib/polyemesis/a/very/long/path/for/the/data/dir" }),
       putSettings: (next: Settings) => (refuse ? Promise.reject(new Error("refused by the server")) : Promise.resolve(next)),
@@ -94,6 +95,7 @@ vi.mock("sonner", () => ({
 }));
 
 const { SettingsPage } = await import("./SettingsPage");
+const { UnsavedChangesGuard } = await import("@/components/UnsavedChangesGuard");
 const { translate } = await import("@/lib/i18n");
 const T = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
   translate("en", key, vars);
@@ -187,6 +189,29 @@ describe("Settings saves show the kit SaveStatus, not a success toast (A95)", ()
     await waitFor(() => expect(statusNear(save)?.getAttribute("data-save-state")).toBe("failed"), { timeout: 5000 });
   });
 
+  it("Pipeline: clearing the broker password alone leaves nothing to save", async () => {
+    settings.mqtt = { enabled: true, hasPassword: true } as Settings["mqtt"];
+    open("/settings?tab=pipeline");
+    fireEvent.click(await screen.findByRole("button", { name: T("i18nSweep.clearStoredPassword") }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: T("i18nSweep.clearStoredPassword") })).toBeNull());
+    const save = screen.getByRole("button", { name: new RegExp(T("set.savePipeline")) }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+  });
+
+  it("Pipeline: clearing the broker password keeps the tab's unsaved edits", async () => {
+    settings.mqtt = { enabled: true, hasPassword: true } as Settings["mqtt"];
+    open("/settings?tab=pipeline");
+    const stagger = (await screen.findByLabelText(T("set.stagger"))) as HTMLInputElement;
+    await waitFor(() => {
+      if (stagger.value !== "250") fireEvent.change(stagger, { target: { value: "250" } });
+      expect(stagger.value).toBe("250");
+    });
+    const clear = screen.getByRole("button", { name: T("i18nSweep.clearStoredPassword") });
+    fireEvent.click(clear);
+    await waitFor(() => expect(screen.queryByRole("button", { name: T("i18nSweep.clearStoredPassword") })).toBeNull());
+    expect(stagger.value).toBe("250");
+  });
+
   it("Platforms: Save credentials says Saved beside the button", async () => {
     guides = [guide("twitch", "Twitch")];
     open("/settings?tab=platforms");
@@ -200,6 +225,78 @@ describe("Settings saves show the kit SaveStatus, not a success toast (A95)", ()
     fireEvent.click(save);
     await waitFor(() => expect(statusNear(save)?.getAttribute("data-save-state")).toBe("saved"), { timeout: 5000 });
     expect(toasts.success).toEqual([]);
+  });
+});
+
+describe("leaving a Settings tab with unsaved edits", () => {
+  function openGuarded() {
+    const router = createMemoryRouter(
+      [
+        {
+          element: (
+            <>
+              <UnsavedChangesGuard />
+              <Outlet />
+            </>
+          ),
+          children: [
+            { path: "/settings", element: <SettingsPage /> },
+            { path: "/system", element: <p>system page</p> },
+          ],
+        },
+      ],
+      { initialEntries: ["/settings?tab=pipeline"] },
+    );
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+  const stagger = () => screen.getByLabelText(T("set.stagger")) as HTMLInputElement;
+  const edit = async () => {
+    await screen.findByLabelText(T("set.stagger"));
+    await waitFor(() => {
+      if (stagger().value !== "250") fireEvent.change(stagger(), { target: { value: "250" } });
+      expect(stagger().value).toBe("250");
+    });
+  };
+  // Radix switches a tab on mousedown.
+  const ingestTab = () => fireEvent.mouseDown(screen.getByRole("tab", { name: T("set.tabIngest") }));
+  const prompt = () => screen.queryByText(T("save.leaveTitle"));
+  const unload = () => {
+    const e = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it("asks on a tab switch: Cancel keeps the edit, Discard moves on", async () => {
+    const router = openGuarded();
+    await edit();
+    await act(async () => ingestTab());
+    expect(prompt()).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: T("common.cancel") }));
+    await waitFor(() => expect(prompt()).toBeNull());
+    expect(stagger().value).toBe("250");
+
+    await act(async () => ingestTab());
+    fireEvent.click(screen.getByRole("button", { name: T("common.discard") }));
+    await waitFor(() => expect(router.state.location.search).toBe("?tab=ingest"));
+  });
+
+  it("asks on leaving the page and on reload", async () => {
+    const router = openGuarded();
+    await edit();
+    expect(unload()).toBe(true);
+    await act(async () => void router.navigate("/system"));
+    expect(prompt()).toBeTruthy();
+    expect(screen.queryByText("system page")).toBeNull();
+  });
+
+  it("asks nothing when nothing changed", async () => {
+    const router = openGuarded();
+    await screen.findByLabelText(T("set.stagger"));
+    expect(unload()).toBe(false);
+    await act(async () => ingestTab());
+    expect(prompt()).toBeNull();
+    expect(router.state.location.search).toBe("?tab=ingest");
   });
 });
 
