@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "Langsung",
+  "streamdeck.status.liveOf": "{live} dari {on} langsung",
   "streamdeck.state.stalled": "Macet",
   "streamdeck.state.starting": "Memulai",
   "streamdeck.state.reconnecting": "Menyambung ulang",

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/layout.json",
+  "id": "status",
+  "controller": "Neo",
+  "items": [
+    {
+      "key": "summary",
+      "type": "text",
+      "rect": [0, 2, 232, 26],
+      "alignment": "center",
+      "text-overflow": "ellipsis",
+      "font": { "size": 18, "weight": 700 }
+    },
+    {
+      "key": "detail",
+      "type": "text",
+      "rect": [0, 29, 232, 20],
+      "alignment": "center",
+      "text-overflow": "ellipsis",
+      "font": { "size": 14, "weight": 400 }
+    }
+  ]
+}

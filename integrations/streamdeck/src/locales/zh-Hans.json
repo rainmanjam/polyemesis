@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "直播中",
+  "streamdeck.status.liveOf": "{live}/{on} 直播中",
   "streamdeck.state.stalled": "卡住",
   "streamdeck.state.starting": "启动中",
   "streamdeck.state.reconnecting": "重新连接中",

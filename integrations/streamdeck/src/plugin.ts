@@ -15,6 +15,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { ApiError, PolyemesisClient } from "./api.js";
+import { sendFeedback, sendLayout } from "./feedback.js";
 import { ConfigError, keySettings, type GlobalSettings, type KeySettings } from "./config.js";
 import { localeFor } from "./i18n.js";
 import { imagePainter } from "./keyImage.js";
@@ -97,7 +98,10 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
       if (a.isKey()) await a.showOk();
     },
     async setFeedback(payload) {
-      if (a.isDial()) await a.setFeedback(payload);
+      await sendFeedback(a, payload);
+    },
+    async setLayout(path) {
+      await sendLayout(a, path);
     },
     async showIssues(lines) {
       // Only to this key's own inspector: the SDK sends to whichever inspector is open, and the list
@@ -269,6 +273,12 @@ export class ViewersAction extends PolyAction {
   readonly kind = "viewers" as const;
 }
 
+/** The Stream Deck Neo's Infobar (src/status.ts). Display only: it takes no presses. */
+@action({ UUID: `${PLUGIN}.status` })
+export class StatusInfobar extends PolyAction {
+  readonly kind = "status" as const;
+}
+
 @action({ UUID: `${PLUGIN}.meter` })
 export class MeterDial extends PolyAction {
   readonly kind = "meter" as const;
@@ -300,6 +310,7 @@ streamDeck.actions.registerAction(new TrackMuteKey());
 streamDeck.actions.registerAction(new TrackGainDial());
 streamDeck.actions.registerAction(new MeterDial());
 streamDeck.actions.registerAction(new ViewersAction());
+streamDeck.actions.registerAction(new StatusInfobar());
 
 streamDeck.settings.onDidReceiveGlobalSettings((ev: DidReceiveGlobalSettingsEvent<JsonObject>) => {
   applyGlobals(ev.settings as Record<string, unknown>);

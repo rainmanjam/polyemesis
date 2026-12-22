@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "방송 중",
+  "streamdeck.status.liveOf": "{on}개 중 {live}개 방송 중",
   "streamdeck.state.stalled": "멈춤",
   "streamdeck.state.starting": "시작 중",
   "streamdeck.state.reconnecting": "재연결 중",

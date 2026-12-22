@@ -11,7 +11,7 @@
   "CodePath": "bin/plugin.js",
   "SDKVersion": 3,
   "Software": {
-    "MinimumVersion": "7.1"
+    "MinimumVersion": "7.6"
   },
   "OS": [
     {
@@ -715,6 +715,17 @@
           "Image": "imgs/actions/meter"
         }
       ]
+    },
+    {
+      "UUID": "com.polyemesis.streamdeck.status",
+      "Name": "Stream status",
+      "Tooltip": "For the Stream Deck Neo Infobar: how many destinations are live, and the most serious problem or the viewer total. Display only.",
+      "Icon": "imgs/actions/status",
+      "Controllers": ["Neo"],
+      "PropertyInspectorPath": "ui/pi.html",
+      "States": [{ "Image": "imgs/actions/status" }],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false
     }
   ]
 }

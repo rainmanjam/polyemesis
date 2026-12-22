@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "В ефірі",
+  "streamdeck.status.liveOf": "{live} з {on} в ефірі",
   "streamdeck.state.stalled": "Зависло",
   "streamdeck.state.starting": "Запуск",
   "streamdeck.state.reconnecting": "Перепідключення",

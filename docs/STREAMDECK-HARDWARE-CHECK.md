@@ -4,7 +4,7 @@ A short owner checklist for the packaged Stream Deck plugin on real hardware. CI
 validates the manifest and images with Elgato's CLI and packs the
 `.streamDeckPlugin`, but only a device shows whether a face reads at key size, a
 hold feels right, and a dial turns smoothly. Run it before a release that changes
-`integrations/streamdeck/`, on a Stream Deck (keys) and a Stream Deck+ (dials).
+`integrations/streamdeck/`, on a Stream Deck (keys), a Stream Deck+ (dials) and a Stream Deck Neo (Infobar).
 
 Tick every box. Note the device, the Stream Deck app version, the OS and the
 plugin version (Stream Deck app, **Preferences > Plugins**) next to the result.
@@ -49,14 +49,15 @@ plugin version (Stream Deck app, **Preferences > Plugins**) next to the result.
 
 ## 1. Install
 
-- [ ] Stream Deck app 7.1 or later is running.
+- [ ] Stream Deck app 7.6 or later is running.
 - [ ] Double-click the file. The app offers to install **Polyemesis**. Accept.
 - [ ] **Preferences > Plugins** lists Polyemesis at the expected version: the
       release tag as x.y.z.0 (v0.12.3 is 0.12.3.0). A CI or local build shows the
       committed manifest's placeholder version instead.
 - [ ] The action list has a **Polyemesis** category with the white bars icon, holding all
-      eleven actions: Destination, Go live, Stop all, Failover, Stop destination,
-      Record, Routing preset, Chat poll, Mute track, Track gain, Meter.
+      fourteen actions: Destination, Go live, Stop all, Stop destination, Dump delay,
+      Record, Routing preset, Chat poll, Failover, Mute track, Track gain, Meter,
+      Viewers, and (listed for a Neo) Stream status.
 - [ ] Each action's icon in that list is a crisp white glyph, not a blank or a
       missing-image square.
 
@@ -178,6 +179,20 @@ destination, never a real broadcast: a YouTube stop ends the broadcast for good.
       and the dials resume, with no re-pairing and no Stream Deck app restart.
 - [ ] Quit and relaunch the Stream Deck app: keys come back paired, with the
       token still set, and show state on the first tick.
+
+## 9. Infobar (Stream Deck Neo)
+
+- [ ] Drag **Stream status** onto the Infobar. Its settings show server address,
+      token and Programme ID, and no destination picker.
+- [ ] Two lines appear and neither is clipped at the edges. With nothing switched
+      on, line 1 reads **Off**; with destinations on air it reads e.g. **3 of 4 live**.
+- [ ] Give a test destination a wrong stream key: line 2 reads its name and **Key
+      rejected**, in words as well as colour. Rename it to something very long:
+      the name is cut with "…" and the cause stays whole.
+- [ ] With everything healthy and an admin token, line 2 shows the viewer total;
+      with a read token it is empty.
+- [ ] Stop polyemesis: line 1 reads **Unreachable**. Start it: the lines return.
+- [ ] Switch Neo pages away and back: the lines return without a blank layout.
 
 ## Recording the result
 

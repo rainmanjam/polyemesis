@@ -3,7 +3,7 @@
 polyemesis has a plugin for the Elgato Stream Deck. Its keys show what each
 destination is doing, start or stop destinations, and mute one track on one
 destination. On a Stream Deck+, dials show the audio meters and set a track's
-gain. It talks to the install over the
+gain. On a Stream Deck Neo, the Infobar can show how the stream is doing. It talks to the install over the
 [REST API](API.md) with a token you paste in, and it runs no media itself.
 
 The plugin's source, and the notes for working on it, are in
@@ -20,10 +20,12 @@ The plugin's source, and the notes for working on it, are in
 
 ## Requirements
 
-- **Stream Deck app 7.1 or later**, on macOS 12+ or Windows 10+. The plugin
+- **Stream Deck app 7.6 or later**, on macOS 12+ or Windows 10+. The plugin
   runs on the Node 24 runtime the app ships.
-- **A Stream Deck+** for the Meter and Track gain dials, and for Viewers on a dial. Every other
-  action is a key and works on any model.
+- **Which Stream Deck.** The keys work on the standard Stream Deck, the Mini, the XL and the
+  Neo. The Stream Deck+ and + XL have those keys and also dials, which the Meter and Track gain
+  actions, and Viewers on a dial, need. **Stream status** goes on the Neo's Infobar and nowhere
+  else. The Stream Deck Pedal has no screen, so nothing on it shows state.
 - **A polyemesis install from this release or later.** The plugin relies on
   `GET /api/v1/auth/connection`, `GET /api/v1/destinations/stop-impact`,
   `GET` and `POST /api/v1/recording`, the `feed` field on
@@ -133,6 +135,7 @@ Every other key acts on a tap, except Routing preset, which is also a hold, and 
 | **Mute track** | Tap | Mutes or unmutes one track on one destination. See [Track mute and the gain dial](#track-mute-and-the-gain-dial). | Read to show; admin to switch |
 | **Chat poll** | Tap to start; hold to end | Starts the [chat poll](POLLS.md) set on the key: a question, 2 to 6 options (one per line) and a duration. While it runs the key shows **Poll on** with the votes so far and the time left, then **Counting** while the last votes are judged. Hold it to end the poll early. Install-wide, so it takes no programme. | Admin |
 | **Viewers** (key or dial) | — | The audience across every platform, or one platform's (YouTube, Twitch, Kick or the public player) chosen in the key's settings, from the install's [cross-platform analytics](API.md#cross-platform-analytics) (`GET /api/v1/analytics/live`). Shows **Off air** while no destination is running. A count a platform does not report shows **Not reported**, never 0; a total from a tick at which a platform failed shows **Partial** with the count of the rest. On a dial the strip shows the platform and its count. Install-wide, so it takes no programme. A read token shows **Needs admin token**: the route names the operator's connected channels, so it is admin-only. | Admin |
+| **Stream status** (Neo Infobar) | — | Display only, for the chosen programme. Line 1: how many destinations are live out of those switched on ("3 of 4 live"), or **Off** when none is. Line 2: the most serious problem, named with its destination ("Kick: Key rejected"), judged as on the Destination key, so a failed or held destination comes before one that is reconnecting, and that before one that is starting. With no problem it shows the viewer total, worded as on Viewers. A long name is shortened; the cause is not. Shows **Not paired**, **Unreachable** or **Token refused** as the keys do. It never sends a change to the install. | Read; admin for the viewer total |
 | **Meter** (dial) | — | The loudest channel on the key's programme, read from `GET /api/v1/levels` five times a second. | Read |
 | **Track gain** (dial) | Turn, push, touch | One track's gain on one destination. See below. | Read to show; admin to change |
 

@@ -10,6 +10,8 @@ its first tagged release.
 
 ### Added
 
+- A **Stream status** action for the Stream Deck Neo's Infobar: how many
+  destinations are live, and the most serious problem or the viewer total.
 - A destination that fails is now announced on every page of the console, with
   a mark on the browser tab. A sound and a browser notification can be turned on
   under Automation → Alerts; both are off to start with.
@@ -19,6 +21,8 @@ its first tagged release.
 
 ### Changed
 
+- The Stream Deck plugin now needs the Stream Deck app 7.6 or later (it was 7.1),
+  which the Neo Infobar requires.
 - **Stream Deck destination keys no longer draw platform logos.** The key shows
   the destination's name, larger, at the top, and under it the platform's name
   in plain text when the name does not already contain it. The neutral

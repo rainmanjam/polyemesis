@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "In onda",
+  "streamdeck.status.liveOf": "{live} di {on} in onda",
   "streamdeck.state.stalled": "Bloccato",
   "streamdeck.state.starting": "Avvio",
   "streamdeck.state.reconnecting": "Riconnessione",

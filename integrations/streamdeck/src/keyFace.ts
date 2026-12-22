@@ -1,4 +1,4 @@
-import type { DestStatus, FailoverStatus, FailureCause, HoldStatus, SourceKind } from "./model.js";
+import type { DestStatus, FailoverStatus, FailureCause, HoldStatus, SourceKind, StatusPayload } from "./model.js";
 import type { StreamDeckKey } from "./keys.js";
 
 // THE FACE NEVER LIES. Every key shows what the server last said, and when the
@@ -163,6 +163,22 @@ export function destinationFace(
   face.mark = { platform: dest.platform, name: dest.name };
   applyDelayMarker(face, dest);
   return face;
+}
+
+/**
+ * destinationFace for a row of one status answer, with everything that answer says about it. The
+ * destination key and the Neo's status lines both read it here, so they cannot disagree.
+ */
+export function faceOfDestination(payload: StatusPayload, dest: DestStatus | undefined, boundSourceId: number | undefined): KeyFace {
+  // The vertical half of a YouTube pair (#7) rides on the same face, so it covers both halves.
+  const vertical = dest?.youtubeVertical
+    ? payload.destinations?.find((d) => d.id === dest.youtubeVertical?.verticalId)
+    : undefined;
+  // The payload's failover is source.id's: placed on a destination only when it is that programme's.
+  return destinationFace(dest, boundSourceId, payload.destinationHold, {
+    sourceId: payload.source?.id,
+    failover: payload.failover,
+  }, vertical);
 }
 
 /** The face of an open issue that is worse than the state's own: the issue's colour and reason, the state's label. */

@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "Yayında",
+  "streamdeck.status.liveOf": "{live}/{on} yayında",
   "streamdeck.state.stalled": "Takıldı",
   "streamdeck.state.starting": "Başlatılıyor",
   "streamdeck.state.reconnecting": "Yeniden bağlanıyor",
