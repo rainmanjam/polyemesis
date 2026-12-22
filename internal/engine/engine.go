@@ -6479,10 +6479,12 @@ func (e *Engine) RestartRendition(id int64) error {
 
 // DestinationInUse reports whether this engine is carrying id RIGHT NOW in a way
 // a new start must not disturb: it is in the running set with a process that is
-// starting, running or respawning, or with NO process because its broadcast
-// delay is still filling (#11), or it is draining its tail or retiring. It is
-// false for a destination that is absent, and for one whose process is held,
-// failed or stopped: those are exactly the ones a fresh start is for.
+// starting, running or respawning, or its broadcast delay is still filling (#11)
+// -- its process is published then, but not started until the delayed data is
+// due -- or it is draining its tail or retiring. It is also true for an entry
+// with no process at all. It is false for a destination that is absent, and for
+// one whose process is held, failed or stopped: those are exactly the ones a
+// fresh start is for.
 func (e *Engine) DestinationInUse(id int64) bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
@@ -6493,7 +6495,7 @@ func (e *Engine) DestinationInUse(id int64) bool {
 	if d == nil {
 		return false
 	}
-	if d.proc == nil {
+	if d.proc == nil || (d.delay != nil && !d.delay.due) {
 		return true
 	}
 	switch d.proc.Status().State {
