@@ -1101,6 +1101,11 @@ install is `400 source_required`, and an install with no source at all answers
 `/destinations/{id}/start` and `/stop`, so the bulk control is exactly N presses
 of the per-destination button and can never be more destructive than it.
 
+`start-all` leaves 2 seconds between starts and answers when the last one is
+done, so allow for a long request: a client that hangs up ends the walk. A stop
+wins over a `start-all` still running: any destination stopped in that time, by
+any route, is left off and reported as `skipped`.
+
 **Broadcast delay ([BROADCAST-DELAY.md](BROADCAST-DELAY.md)).** A destination's
 `delaySeconds` is 0 to 900. `POST /destinations/{id}/stop` on a delayed
 destination lets its buffered tail air before it stops, and the answer carries

@@ -42,6 +42,10 @@ its first tagged release.
 
 ### Fixed
 
+- **Stop now wins over a Go live that is still starting destinations.** Pressing
+  stop partway through used to stop what was running, then let the rest of the
+  list start. This covers every way to stop: the console, the Stream Deck, the
+  API, the OBS bridge, schedules and stop on ingest loss.
 - The Stream Deck **Go live** key gave up after 5 seconds, so with
   four or more destinations the later ones could be left off. It now waits for
   the whole list.

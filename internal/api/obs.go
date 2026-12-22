@@ -311,6 +311,7 @@ func fromBulk(r bulkDestResult) obsbridge.Outcome {
 // start-all paces them, and abandoned where it stands if OBS stops meanwhile.
 func (a obsActions) Start(ctx context.Context, cfg obsbridge.Config) []obsbridge.Outcome {
 	out := make([]obsbridge.Outcome, 0, len(cfg.Destinations))
+	mark := a.s.store.StopMark()
 	for i, id := range cfg.Destinations {
 		if i > 0 {
 			bulkPause(ctx)
@@ -327,7 +328,7 @@ func (a obsActions) Start(ctx context.Context, cfg obsbridge.Config) []obsbridge
 			out = append(out, *bad)
 			continue
 		}
-		out = append(out, fromBulk(a.s.bulkOne(row, bulkStart.enabled())))
+		out = append(out, fromBulk(a.s.startUnlessStopped(row, mark)))
 	}
 	return out
 }
@@ -345,6 +346,8 @@ func (a obsActions) Stop(_ context.Context, cfg obsbridge.Config) []obsbridge.Ou
 			continue
 		}
 		if !row.Enabled {
+			// A start-all that has not reached it yet must still leave it off.
+			a.s.store.NoteStop(id)
 			// Already off -- by the programme's stop-on-ingest-loss fallback, or
 			// by hand. Pressing stop on it again would end nothing and, with the
 			// fallback, would double-record one stop; the bridge writes no

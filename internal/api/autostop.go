@@ -170,6 +170,8 @@ func (s *Server) stopOneForIngestLoss(ctx context.Context, sourceID, id int64) o
 			Message: "this destination has moved to another programme, so stop-on-ingest-loss left it alone"}
 	}
 	if !row.Enabled {
+		// A start-all that has not reached it yet must still leave it off.
+		s.store.NoteStop(id)
 		return ingestLossSkip(id, row.Name, "already stopped")
 	}
 	return fromBulk(s.bulkOneCut(row, false, false))

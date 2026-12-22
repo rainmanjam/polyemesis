@@ -1733,6 +1733,14 @@ func (d *DB) CreateDestination(dst *Destination) (*Destination, error) {
 
 // UpdateDestination replaces a destination's mutable fields.
 func (d *DB) UpdateDestination(dst *Destination) (*Destination, error) {
+	if !dst.Enabled {
+		// Saving a destination that was on as off is a stop. Saving one that was
+		// off already is an edit, and must not hold a running start-all off it.
+		var was bool
+		if err := d.sql.QueryRow(`SELECT enabled FROM destinations WHERE id=?`, dst.ID).Scan(&was); err == nil && was {
+			d.NoteStop(dst.ID)
+		}
+	}
 	if dst.AudioBitrate == 0 {
 		dst.AudioBitrate = 160
 	}
@@ -2194,6 +2202,9 @@ func (d *DB) UpdateLifecycle(id int64, apply func(*Destination) bool) (*Destinat
 // operator as a sentence rather than as FFmpeg failing to reach an ingest that
 // no longer exists. Turning one OFF is always allowed.
 func (d *DB) SetDestinationEnabled(id int64, enabled bool) error {
+	if !enabled {
+		d.NoteStop(id) // before the write: see stop_log.go
+	}
 	if enabled {
 		var p Platform
 		err := d.sql.QueryRow(`SELECT platform FROM destinations WHERE id=?`, id).Scan(&p)
