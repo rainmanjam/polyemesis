@@ -43,6 +43,7 @@ import { chatActionSupport } from "@/lib/chatModeration";
 import { useChatSearch, type ChatSearchState } from "@/hooks/useChatSearch";
 import { ChatUserCard } from "@/components/ChatUserCard";
 import { ChatMessageMenu, type MenuAnchor } from "@/components/ChatMessageMenu";
+import { platformLinkFor } from "@/lib/platformLinks";
 import type {
   ChatLimit,
   ChatLiveView,
@@ -191,6 +192,8 @@ function MessageRow({
   const t = useT();
   const accent = accentFor(m.platform);
   const Icon = accent.icon;
+  // The author's channel, for the YouTube icon's required link back to YouTube.
+  const authorChannel = m.platform === "youtube" ? platformLinkFor(m)?.url : undefined;
 
   // Whether this platform can delete at all, asked the same way the context
   // menu asks it. Not `onDelete !== undefined`: the handler being wired says
@@ -355,7 +358,23 @@ function MessageRow({
       )}
     >
       <span className="inline-flex h-lh items-center gap-1">
-        <Icon className={cn("h-3 w-3 shrink-0", accent.text)} aria-label={accent.label} />
+        {/* YouTube's branding rules require its icon to link to YouTube
+            content, so on a YouTube message the mark is a link to the
+            author's channel. Other platforms ask no such thing. */}
+        {authorChannel ? (
+          <a
+            href={authorChannel}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("chatpage.openChannelOnYouTube", { name: m.author.name })}
+            title={t("chatpage.openChannelOnYouTube", { name: m.author.name })}
+            className="inline-flex shrink-0 rounded focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Icon className="h-3 w-3 shrink-0" />
+          </a>
+        ) : (
+          <Icon className={cn("h-3 w-3 shrink-0", accent.text)} aria-label={accent.label} />
+        )}
         {!compact && (
           <span className="tnum font-mono text-sm text-muted-foreground" title={timestamp(m.at)}>
             {clockTime(m.at)}
@@ -540,7 +559,9 @@ export function PlatformFilter({
               noAccount && "border-dashed",
             )}
           >
-            <Icon className={cn("h-3.5 w-3.5", !on && "opacity-60")} />
+            {/* Not dimmed when off: a faded logo is an altered logo. The chip's
+                border, ground and label already say it is off. */}
+            <Icon className="h-3.5 w-3.5" />
             <span className="sr-only @xl:not-sr-only">{accent.label}</span>
             {counts?.get(p) ? <span className="tnum font-mono">{counts.get(p)}</span> : null}
           </button>

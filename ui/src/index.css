@@ -189,6 +189,10 @@
 
   /* --- 60 / NEUTRAL, text --- */
   --foreground: oklch(93.3% 0.0087 264.5);
+  /* A platform's one-colour mark (Twitch, Kick, X): pure white rather than
+     --foreground's off-white, because a tinted logo is an altered one. See
+     components/platformGlyphs.tsx. */
+  --brand-mono: oklch(100% 0 0);
   --muted-foreground: oklch(66.6% 0.0300 265.3); /* labels, units, secondary stats */
   /* Was oklch(51.2%), which measured 3.41:1 on --background and 2.89:1 on
      --card-raised: a placeholder nobody could read. 62.1% is the value the
@@ -406,6 +410,8 @@
 
   /* --- TEXT. Darkest ink on the page, secondary steps lighter. --- */
   --foreground: oklch(21.0% 0.0200 265.0);
+  /* Pure black, the light theme's one-colour platform mark. */
+  --brand-mono: oklch(0% 0 0);
   --muted-foreground: oklch(44.0% 0.0300 265.0);
   /* 5.7:1 on --muted, the worst ground. */
   --subtle-foreground: oklch(46.5% 0.0290 264.0);

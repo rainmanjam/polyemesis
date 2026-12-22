@@ -2539,6 +2539,7 @@
   "chatpage.moderateUserTitle": "Повідомлення користувача {name} і що з ними робити",
   "chatpage.noUserId": "{name} — {platform} не передав ID користувача для цього повідомлення, тож його не можна модерувати",
   "chatpage.deleteFrom": "Вилучити повідомлення від {name}",
+  "chatpage.openChannelOnYouTube": "Відкрити канал {name} на YouTube",
   "chatpage.messageRole": "повідомлення чату",
   "chatpage.deleteOnPlatform": "Вилучити на платформі, звідки воно надійшло",
   "chatpage.newCount": "Нових: {count}",

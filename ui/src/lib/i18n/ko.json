@@ -2539,6 +2539,7 @@
   "chatpage.moderateUserTitle": "{name}의 발언과 취할 수 있는 조치",
   "chatpage.noUserId": "{name} — {platform}에서 이 메시지의 사용자 ID를 보내지 않아 관리할 수 없습니다",
   "chatpage.deleteFrom": "{name}의 메시지 삭제",
+  "chatpage.openChannelOnYouTube": "YouTube에서 {name} 채널 열기",
   "chatpage.messageRole": "채팅 메시지",
   "chatpage.deleteOnPlatform": "원래 플랫폼에서 삭제",
   "chatpage.newCount": "새 메시지 {count}개",
