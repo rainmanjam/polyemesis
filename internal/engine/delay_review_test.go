@@ -194,3 +194,88 @@ func TestTheReprobeLeavesAWaitingAndAHeldDestinationAlone(t *testing.T) {
 		})
 	})
 }
+
+// A file destination writes to the recordings volume, so the free-space guard
+// holds it as it holds the recorder. The volume is filled and freed through the
+// guard itself, so onStorage is reached the way the sweep reaches it.
+func TestTheFreeSpaceGuardHoldsFileDestinationsAndNothingElse(t *testing.T) {
+	e := fakeFFmpegEngine(t)
+	volume := func(bytes uint64) {
+		e.recman.SetFreeSpace(func(string) (uint64, uint64, error) { return bytes, 1 << 40, nil })
+		e.recman.CheckFreeSpace(e.currentRecordingSettings())
+	}
+
+	create := func(name string, kind db.DestKind, url string, delay int) *db.Destination {
+		row := testDestination(0, nil)
+		row.Name, row.Kind, row.URL, row.DelaySeconds = name, kind, url, delay
+		row.Profile = mixProfile(0)
+		row.SourceID = &e.sourceID
+		if kind != db.DestRTMP {
+			row.StreamKey = ""
+		}
+		saved, err := e.store.CreateDestination(row)
+		if err != nil {
+			t.Fatalf("CreateDestination: %v", err)
+		}
+		return saved
+	}
+	file := create("archive", db.DestFile, "archive.mkv", 0)
+	audio := create("audio", db.DestAudio, "audio.m4a", 0)
+	network := create("network", db.DestRTMP, "rtmp://ingest.example/app", 0)
+
+	settings, err := e.effectiveSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.Recording.MinFreeGB <= 0 {
+		t.Fatalf("this test needs a free-space floor, got %v", settings.Recording.MinFreeGB)
+	}
+	setSettings(e, settings)
+	e.mu.Lock()
+	e.source, e.measured, e.probed = pairSource(), true, true
+	e.measuredMode = settings.Ingest.Mode
+	e.mu.Unlock()
+	if err := e.Reconcile(); err != nil {
+		t.Fatalf("Reconcile: %v", err)
+	}
+	net := destOf(e, network.ID)
+	if net == nil || net.proc == nil {
+		t.Fatalf("the network destination did not start: %+v", statusFor(t, e, network.ID))
+	}
+	running := func(id int64) bool { d := destOf(e, id); return d != nil && d.proc != nil }
+	if !running(file.ID) || !running(audio.ID) {
+		t.Fatal("the file destinations did not start")
+	}
+	eventually(t, "the network destination to run", 10*time.Second, func() bool {
+		return net.proc.Status().State == supervisor.StateRunning
+	})
+	pid := net.proc.Status().PID
+	untouched := func() {
+		t.Helper()
+		d := destOf(e, network.ID)
+		if d == nil || d.proc != net.proc || d.proc.Status().PID != pid {
+			t.Fatal("the free-space guard restarted a network destination")
+		}
+	}
+
+	fileProc := destOf(e, file.ID).proc
+	volume(0)
+	for _, row := range []*db.Destination{file, audio} {
+		if running(row.ID) {
+			t.Errorf("%s is still writing to a volume below the floor", row.Name)
+		}
+		if got := statusFor(t, e, row.ID).Error; got != heldForSpace {
+			t.Errorf("%s says %q, want why it is held", row.Name, got)
+		}
+	}
+	if st := fileProc.Status().State; st != supervisor.StateStopped {
+		t.Errorf("the file destination's FFmpeg is %q", st)
+	}
+	untouched()
+
+	volume(1 << 40)
+	if !running(file.ID) || !running(audio.ID) {
+		t.Error("the file destinations did not come back when space was freed")
+	}
+	untouched()
+}

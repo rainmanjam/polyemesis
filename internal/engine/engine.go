@@ -1580,8 +1580,8 @@ func (e *Engine) applyLogging(s db.LoggingSettings) {
 }
 
 // onStorage reacts to the recording free-space guard. Halting stops the
-// recorder outright rather than letting it write until the volume is full and
-// takes the database down with it.
+// recorder, and holds every destination that writes a file, rather than letting
+// them write until the volume is full and takes the database down with it.
 func (e *Engine) onStorage(st recording.StorageState) {
 	if st.Halted {
 		e.log.Warn("stopping recorder", "reason", st.Reason)
@@ -1604,7 +1604,42 @@ func (e *Engine) onStorage(st recording.StorageState) {
 	e.reconcileMu.Lock()
 	e.reconcileRecorder(e.Settings())
 	e.reconcileMu.Unlock()
+	e.followStorageInFileDestinations(st.Halted)
 	e.publishStatus()
+}
+
+// followStorageInFileDestinations stops or restores the destinations that write
+// files. planDestinations holds the verdict, so a reconcile does the work, and
+// it is only run when there is such a destination. Not under reconcileMu:
+// Reconcile takes it.
+func (e *Engine) followStorageInFileDestinations(halted bool) {
+	var found bool
+	var draining []int64
+	writes := func(d *destination) bool { return d != nil && d.row != nil && destWritesAFile(d.row) }
+	e.mu.RLock()
+	stopped := e.stopped
+	for _, d := range e.dests {
+		found = found || writes(d)
+	}
+	for id, d := range e.draining {
+		if halted && writes(d) {
+			draining = append(draining, id)
+		}
+	}
+	e.mu.RUnlock()
+	if stopped {
+		return
+	}
+	// A delayed tail still playing out is writing too, and can for minutes.
+	for _, id := range draining {
+		e.CutDelay(id)
+	}
+	if !found {
+		return
+	}
+	if err := e.Reconcile(); err != nil {
+		e.log.Error("free-space guard: could not update the file destinations", "err", err)
+	}
 }
 
 // ---------------------------------------------------------------- reconcile

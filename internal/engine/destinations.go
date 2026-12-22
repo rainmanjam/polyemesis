@@ -62,6 +62,10 @@ type destPlan struct {
 	vodDropped string
 }
 
+// heldForSpace is what a file destination says while the free-space guard has
+// halted writing to the recordings volume.
+const heldForSpace = "held: the recordings volume is nearly full; it starts again when space is freed"
+
 // planDestinations works out the desired state of every enabled destination,
 // including which upstream it reads and whether it can run at all.
 func (e *Engine) planDestinations(rows []*db.Destination, wantRends map[int64]string, src routing.Source, silenceSig string, provisional bool) map[int64]destPlan {
@@ -71,6 +75,15 @@ func (e *Engine) planDestinations(rows []*db.Destination, wantRends map[int64]st
 			continue
 		}
 		p := destPlan{row: row}
+		// The free-space guard has the last word on everything written to the
+		// recordings volume, as it has over the recorder. A plan error is what
+		// stops the FFmpeg, shows the reason, and starts it again once the
+		// halt lifts. Network destinations write nothing and are untouched.
+		if destWritesAFile(row) && e.recman != nil && !e.recman.RecordingAllowed() {
+			p.err = heldForSpace
+			plans[row.ID] = p
+			continue
+		}
 		upstream := destUpstream(row, wantRends, silenceSig, &p)
 
 		// provisional means the ingest could not be probed at all, so src is the
