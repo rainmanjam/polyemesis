@@ -111,7 +111,7 @@ function problemOf(dest: DestStatus, face: KeyFace, locale: string): Problem | u
 }
 
 /** Switched on, or switched off and still sending: until its process has gone, or while its delayed tail airs. */
-const onAir = (d: DestStatus) => d.enabled || d.transitioning === true || d.delay?.phase === "draining";
+const onAir = (d: DestStatus) => d.enabled || (d.transitioning === true && d.process?.state === "running") || d.delay?.phase === "draining";
 
 /**
  * Both lines, from one programme's status and the sampler's last answer (absent when the token may not

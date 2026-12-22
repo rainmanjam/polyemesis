@@ -44,6 +44,8 @@ describe("stream status lines", () => {
   it("never says Off while a stopped destination is still sending", () => {
     const stopping = dest(1, { enabled: false, transitioning: true });
     expect(lines([stopping, dest(2, { enabled: false, process: null })])).toEqual(["1 of 1 live", ""]);
+    // Its process has ended and only the bookkeeping is left: nothing is being sent.
+    expect(lines([dest(1, { enabled: false, transitioning: true, process: { state: "stopped" } })])).toEqual(["Off", ""]);
   });
 
   it("counts an emoji as two characters wide, so the cause still fits", () => {
@@ -233,6 +235,26 @@ describe("stream status on the deck", () => {
     rt.appear(n.s);
     await expect.poll(() => n.calls.length).toBe(2);
     expect(n.last().summary.value).toBe("2 of 2 live");
+  });
+
+  it("survives going off screen while it is being painted", async () => {
+    const { rt } = runtimeFor(ROUTES);
+    rt.configure(PAIRED);
+    await rt.verify();
+    const unhandled: unknown[] = [];
+    const seen = (e: unknown) => void unhandled.push(e);
+    process.on("unhandledRejection", seen);
+    const n = statusSurface();
+    let tried = 0;
+    n.s.setFeedback = async () => {
+      tried++;
+      throw new Error("the action is gone");
+    };
+    rt.appear(n.s);
+    await expect.poll(() => tried).toBe(1);
+    await new Promise((r) => setTimeout(r, 20));
+    process.off("unhandledRejection", seen);
+    expect(unhandled).toEqual([]);
   });
 
   it("holds feedback back until the layout is set", async () => {
