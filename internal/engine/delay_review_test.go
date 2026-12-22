@@ -2,6 +2,7 @@ package engine
 
 import (
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -258,8 +259,28 @@ func TestTheFreeSpaceGuardHoldsFileDestinationsAndNothingElse(t *testing.T) {
 		}
 	}
 
+	// A delayed file destination that has been stopped is still writing its
+	// tail to the volume.
+	tail := create("tail", db.DestFile, "tail.mkv", 60)
+	e.startDestinations(map[int64]destPlan{tail.ID: planFor(t, e, tail)})
+	feed(destOf(e, tail.ID).hub, 100) // something for the tail to be made of
+	tail.Enabled = false
+	if _, err := e.store.UpdateDestination(tail); err != nil {
+		t.Fatalf("UpdateDestination: %v", err)
+	}
+	if err := e.Reconcile(); err != nil {
+		t.Fatalf("Reconcile: %v", err)
+	}
+	if drainingOf(e, tail.ID) == nil {
+		t.Fatal("the delayed file destination is not playing out its tail")
+	}
+	lastReload := e.LastReload()
+
 	fileProc := destOf(e, file.ID).proc
 	volume(0)
+	if drainingOf(e, tail.ID) != nil {
+		t.Error("a delayed tail is still being written to a volume below the floor")
+	}
 	for _, row := range []*db.Destination{file, audio} {
 		if running(row.ID) {
 			t.Errorf("%s is still writing to a volume below the floor", row.Name)
@@ -276,6 +297,10 @@ func TestTheFreeSpaceGuardHoldsFileDestinationsAndNothingElse(t *testing.T) {
 	volume(1 << 40)
 	if !running(file.ID) || !running(audio.ID) {
 		t.Error("the file destinations did not come back when space was freed")
+	}
+	// Nothing was saved, so nothing is reported as reloaded by a save.
+	if got := e.LastReload(); !reflect.DeepEqual(got, lastReload) {
+		t.Errorf("the guard replaced the last reload report with %+v", got)
 	}
 	untouched()
 }

@@ -1642,7 +1642,7 @@ func (e *Engine) followStorageInFileDestinations(halted bool) {
 	if !found {
 		return
 	}
-	if err := e.Reconcile(); err != nil {
+	if err := e.reconcile(false); err != nil {
 		e.log.Error("free-space guard: could not update the file destinations", "err", err)
 	}
 }
@@ -1743,6 +1743,13 @@ func (e *Engine) SourceName() string {
 // first of the two becomes an FFmpeg nothing can find or stop.
 func (e *Engine) Reconcile() error {
 	e.requireEngine("Reconcile")
+	return e.reconcile(true)
+}
+
+// reconcile is Reconcile, with report false for the one pass nothing an
+// operator saved caused: the free-space guard's. Its notes are dropped, and
+// the last reload report stays the one a save produced.
+func (e *Engine) reconcile(report bool) error {
 	e.reconcileMu.Lock()
 	defer e.reconcileMu.Unlock()
 	e.reconciles.Add(1)
@@ -1756,8 +1763,13 @@ func (e *Engine) Reconcile() error {
 	// a consequence of anything an operator just saved -- is dropped rather
 	// than reported as one.
 	rec := newReloadRecorder()
-	e.reloadRec.Store(rec)
+	if report {
+		e.reloadRec.Store(rec)
+	}
 	defer func() {
+		if !report {
+			return
+		}
 		e.reloadRec.Store(nil)
 		rep := ReloadReport{SourceID: e.sourceID, SourceName: e.SourceName(), Notes: rec.snapshot()}
 		e.lastReload.Store(&rep)

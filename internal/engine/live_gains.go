@@ -218,8 +218,9 @@ type staleLevelProc struct {
 
 // staleLevelProcs lists the running destination processes, primary and
 // backup, whose argv levels differ from their holders'. The destinations are
-// snapshotted under e.mu and judged outside it, since the judgement takes the
-// process's and the holder's own locks.
+// snapshotted under e.mu and their staleness judged outside it, since that
+// takes the process's and the holder's own locks. Only noChildBehindDelay,
+// which needs delay.due, asks a process its state under e.mu.
 func (e *Engine) staleLevelProcs() []staleLevelProc {
 	type cand struct {
 		name   string
