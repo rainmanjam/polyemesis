@@ -19,6 +19,11 @@ its first tagged release.
 
 ### Changed
 
+- **Stream Deck destination keys no longer draw platform logos.** The key shows
+  the destination's name, larger, at the top, and under it the platform's name
+  in plain text when the name does not already contain it. The neutral
+  transmitter for custom RTMP destinations is gone too, and the plugin no
+  longer ships the Simple Icons marks or their licence notice.
 - The Go live sheet stacks each destination as a card on phones.
 - On touch screens the chat delete button has a 24px target.
 

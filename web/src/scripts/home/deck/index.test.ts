@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { MotionGate } from "../motion";
-import { DESTS, HOLD_MS, HOLD_SECONDS, KEYS, REST, REST_LOG, dialDesc, gainName, keyDesc, type DeckStore } from "./state";
+import { DESTS, HOLD_MS, HOLD_SECONDS, KEYS, REST, REST_LOG, destText, dialDesc, gainName, gainText, keyDesc, type DeckStore } from "./state";
 
 /* scene.ts imports three.js and needs WebGL, so it is replaced by a spy. Like the real one it puts a
  * <canvas> in the box when it mounts, which is how index.ts learns the 3D device is up. */
@@ -257,7 +257,7 @@ describe("the legend", () => {
       await mount();
       dialBtn(0, "down").click();
       expect(db(0)).toBe("+1.0 dB");
-      expect(top()).toMatchObject({ verb: "turn", text: `${gainName(0)} → +1.0 dB, applied live`, audio: true });
+      expect(top()).toMatchObject({ verb: "turn", text: `${gainText(0)} → +1.0 dB, applied live`, audio: true });
       dialBtn(1, "up").click();
       expect(db(1)).toBe("-2.5 dB");
       expect(top().text).toBe(`${gainName(1)} → -2.5 dB, applied live`);
@@ -277,7 +277,7 @@ describe("the legend", () => {
     it("0 dB puts the level back to zero", async () => {
       await mount();
       dialBtn(0, "zero").click();
-      expect(top()).toMatchObject({ verb: "touch", text: `${gainName(0)} → 0.0 dB`, audio: true });
+      expect(top()).toMatchObject({ verb: "touch", text: `${gainText(0)} → 0.0 dB`, audio: true });
       expect(db(0)).toBe("0.0 dB");
     });
   });
@@ -287,21 +287,21 @@ describe("the legend", () => {
     for (let i = 0; i < 6; i++) dialBtn(0, "up").click();
     const lines = logLines();
     expect(lines).toHaveLength(4);
-    expect(lines.map((l) => l.text)).toEqual(Array(4).fill(`${gainName(0)} → +4.5 dB, applied live`).map((t, n) => t.replace("+4.5", `+${(4.5 - n * 0.5).toFixed(1)}`)));
+    expect(lines.map((l) => l.text)).toEqual(Array(4).fill(`${gainText(0)} → +4.5 dB, applied live`).map((t, n) => t.replace("+4.5", `+${(4.5 - n * 0.5).toFixed(1)}`)));
     expect(document.querySelectorAll("[data-log] li")).toHaveLength(4);
   });
 
   it("announces a visitor's action to a screen reader in the log's words", async () => {
     await mount();
     dialBtn(0, "zero").click();
-    expect($("[data-sr]").textContent).toBe(`touch ${gainName(0)} 0.0 dB`);
+    expect($("[data-sr]").textContent).toBe(`touch ${gainText(0)} 0.0 dB`);
   });
 
   it("keeps each key row's accessible name in step with its state", async () => {
     await mount();
     keyRow(1).click();
     vi.advanceTimersByTime(HOLD_MS);
-    expect(keyRow(3).getAttribute("aria-label")).toBe(`${DESTS[0].name}, tap. Off · tap starts it`);
+    expect(keyRow(3).getAttribute("aria-label")).toBe(`${destText(DESTS[0])}, tap. Off · tap starts it`);
   });
 });
 
@@ -351,7 +351,7 @@ describe("the scripted show", () => {
       "tap|Go live → 5 destinations starting",
       `fail|${DESTS[1].name} → Failed: Timed out`,
       `turn|${gainName(1)} → -3.0 dB, applied live`,
-      `turn|${gainName(0)} → +1.5 dB, applied live`,
+      `turn|${gainText(0)} → +1.5 dB, applied live`,
     ]);
     expect(desc(4)).toBe("Live");
     expect(db(1)).toBe("-3.0 dB");
@@ -511,9 +511,9 @@ describe("the 3D scene", () => {
     vi.advanceTimersByTime(2000);
     sceneStore.dispatch({ type: "gain", dial: 0, steps: 2 });
     expect(sceneStore.get().gain[0]).toBe(1);
-    expect(top()).toMatchObject({ verb: "turn", text: `${gainName(0)} → +1.0 dB, applied live` });
+    expect(top()).toMatchObject({ verb: "turn", text: `${gainText(0)} → +1.0 dB, applied live` });
     expect(db(0)).toBe("+1.0 dB");
-    expect($("[data-sr]").textContent).toBe(`turn ${gainName(0)} +1.0 dB, applied live`);
+    expect($("[data-sr]").textContent).toBe(`turn ${gainText(0)} +1.0 dB, applied live`);
     const before = logLines();
     vi.advanceTimersByTime(40_000);
     expect(logLines()).toEqual(before); // and the show is over
@@ -542,7 +542,7 @@ describe("the 3D scene", () => {
     expect(mode().hidden).toBe(true);
     dialBtn(0, "down").click();
     keyRow(0).click();
-    expect(logLines().map((l) => l.text)).toEqual(["Go live → every destination is already live", `${gainName(0)} → +1.0 dB, applied live`, ...REST_LOG.slice(0, 2).map((e) => `${e.what} ${e.res}`.replace(/\s+/g, " "))]);
+    expect(logLines().map((l) => l.text)).toEqual(["Go live → every destination is already live", `${gainText(0)} → +1.0 dB, applied live`, ...REST_LOG.slice(0, 2).map((e) => `${e.what} ${e.res}`.replace(/\s+/g, " "))]);
     await settle();
     process.off("unhandledRejection", unhandled);
     expect(unhandled).not.toHaveBeenCalled();

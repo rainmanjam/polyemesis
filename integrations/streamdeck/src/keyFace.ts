@@ -56,7 +56,7 @@ export interface KeyFace {
   /** Every current issue, most severe first. The face shows the first; the
    *  property inspector lists them all. Absent on keys that have none. */
   issues?: KeyIssue[];
-  /** The destination this face is about: its platform and name, which the key draws in its image
+  /** The destination this face is about: its platform and name, which the key writes in its image
    *  (src/keyImage.ts). Only on a face that IS a destination's, never on a missing, other-programme
    *  or unreachable key, so a key never shows a destination it cannot vouch for. */
   mark?: { platform: string; name: string };

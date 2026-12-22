@@ -1,10 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { FACE, destinationLayout, displayName } from "../../../../../integrations/streamdeck/src/keyImage.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { FACE, destinationLayout } from "../../../../../integrations/streamdeck/src/keyImage.js";
 import { stopTitle, titleFor } from "../../../../../integrations/streamdeck/src/render.js";
 import type { KeyFace } from "../../../../../integrations/streamdeck/src/keyFace.js";
 import { DESTS, REST, type DestState, type DeckState } from "./state";
 import { TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
-import { drawKey, glyphPath, keyFace, layoutFor, setTiles, tileFor, titleLines } from "./faces";
+import { drawKey, keyFace, layoutFor, setTiles, tileFor, titleLines } from "./faces";
 
 const STATES: DestState[] = ["off", "starting", "live", "failed"];
 const withDest = (i: number, st: DestState): DeckState => ({ ...REST, dests: REST.dests.map((d, j) => (j === i ? st : d)) as DeckState["dests"] });
@@ -30,14 +30,6 @@ describe("destination keys", () => {
     expect(titleFor(keyFace(withDest(1, "failed"), 4), "en")).toBe("Failed\nTimed out");
   });
 
-  it("X's key leaves the name off (the mark is the name) and Club TV's keeps it", () => {
-    expect(layoutFor(keyFace(REST, 7)).name).toBeUndefined();
-    expect(layoutFor(keyFace(REST, 3)).name?.text).toBe(displayName({ platform: "youtube", name: "Club TV" }));
-  });
-
-  it("every platform has a mark path to draw", () => {
-    for (const d of DESTS) expect(glyphPath(layoutFor(keyFace(REST, 3 + DESTS.indexOf(d))))).toMatch(/^M/);
-  });
 });
 
 describe("control keys", () => {
@@ -76,7 +68,7 @@ describe("control keys", () => {
 
 /* ----------------------------------------------------------------- drawKey */
 
-type Fill = { text: string; fillStyle: unknown; font: string };
+type Fill = { text: string; fillStyle: unknown; font: string; x: number; y: number; align: unknown };
 type Recorder = {
   ctx: CanvasRenderingContext2D;
   texts: Fill[];
@@ -101,7 +93,8 @@ function recorder(widthOf: (font: string) => number = () => 10): Recorder {
     createRadialGradient: () => gradient,
     measureText: () => ({ width: widthOf(String(state.font)) }),
     drawImage: (img: unknown) => r.images.push(img),
-    fillText: (text: string) => r.texts.push({ text, fillStyle: state.fillStyle, font: String(state.font) }),
+    fillText: (text: string, x: number, y: number) =>
+      r.texts.push({ text, fillStyle: state.fillStyle, font: String(state.font), x, y, align: state.textAlign }),
   };
   r.ctx = new Proxy(ctx, {
     get: (t, k: string) => (k in t ? (t as Record<string, unknown>)[k] : state[k]),
@@ -113,10 +106,6 @@ function recorder(widthOf: (font: string) => number = () => 10): Recorder {
 const rgbOf = (c: readonly number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
 describe("drawKey", () => {
-  beforeAll(() => {
-    // jsdom has no Path2D; the mark's path is drawn, not read back.
-    (globalThis as unknown as { Path2D: unknown }).Path2D = class {};
-  });
   afterEach(() => setTiles({}));
 
   const drawDest = (i: number, st: DestState) => {
@@ -126,19 +115,46 @@ describe("drawKey", () => {
     return { rec, face };
   };
 
-  it("a destination key draws the name its layout says, in the layout's ink, then the plugin's title lines", () => {
-    for (const st of STATES) {
-      const { rec, face } = drawDest(0, st);
-      const layout = layoutFor(face);
-      expect(rec.texts[0]).toMatchObject({ text: layout.name?.text, fillStyle: rgbOf(layout.ink) });
-      expect(rec.texts.slice(1).map((t) => t.text)).toEqual(titleLines(face));
+  /* What is written on each destination key: the name, then the platform only where the name does not say it. */
+  const HEADS = [["Club TV", "YouTube"], ["Twitch"], ["Kick"], ["Club page", "Facebook"], ["X"]];
+  const SCALE_UP = 256 / FACE;
+
+  it("a destination key draws its name and platform where the plugin's layout puts them, then the plugin's title lines", () => {
+    for (const [i] of DESTS.entries()) {
+      for (const st of STATES) {
+        const { rec, face } = drawDest(i, st);
+        const layout = layoutFor(face);
+        const head = [layout.name, layout.platform].flatMap((l) => (l ? [l] : []));
+        expect(head.map((l) => l.text)).toEqual(HEADS[i]);
+        expect(rec.texts.map((t) => t.text)).toEqual([...HEADS[i], ...titleLines(face)]);
+        head.forEach((l, n) => {
+          expect(rec.texts[n]).toMatchObject({ x: l.x * SCALE_UP, y: l.baseline * SCALE_UP, align: "center", fillStyle: rgbOf(layout.ink) });
+          expect(rec.texts[n].font).toContain(` ${l.fontSize * SCALE_UP}px `);
+        });
+      }
     }
   });
 
-  it("a destination whose layout has no name (X) draws only its title", () => {
-    const { rec, face } = drawDest(4, "live");
-    expect(layoutFor(face).name).toBeUndefined();
-    expect(rec.texts.map((t) => t.text)).toEqual(titleLines(face));
+  it("a destination key draws no logo: no path, no image, and nothing filled but the tile, the light on it and the words", () => {
+    for (const [i] of DESTS.entries()) {
+      for (const st of STATES) {
+        const rec = recorder();
+        const paths: unknown[][] = [];
+        const strict = new Proxy(rec.ctx, {
+          get(t, k: string) {
+            /* A logo would be a path: filled from a Path2D (an argument to fill or stroke), or traced point by point. */
+            if (["fill", "stroke", "clip"].includes(k)) return (...a: unknown[]) => (a.length ? paths.push(a) : (t[k as "fill"] as () => void)());
+            if (["moveTo", "lineTo", "bezierCurveTo", "quadraticCurveTo", "arc", "arcTo", "ellipse", "rect", "strokeText"].includes(k)) return (...a: unknown[]) => paths.push(a);
+            return t[k as keyof CanvasRenderingContext2D];
+          },
+          set: (t, k: string, v) => (((t as unknown as Record<string, unknown>)[k] = v), true),
+        });
+        drawKey(strict, keyFace(withDest(i, st), 3 + i));
+        expect(paths).toEqual([]);
+        expect(rec.images).toEqual([]);
+        expect(rec.fills).toBe(1); // the tile
+      }
+    }
   });
 
   it("a failed destination draws its cause under its state, in the plugin's title colour, on a tile that is not the live one", () => {

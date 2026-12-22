@@ -1,8 +1,9 @@
 /* What each of the eight keys draws, from the plugin's own key code.
  *
- * The destination keys are the plugin's: the tile colours, the platform mark,
- * the name and where they sit all come from `destinationLayout` in
- * integrations/streamdeck/src/keyImage.ts, and the words under the mark are the
+ * The control keys are the plugin's tile images. A destination key has no logo:
+ * its tile colour, the destination's name, the platform line and where they sit
+ * all come from `destinationLayout` in
+ * integrations/streamdeck/src/keyImage.ts, and the words under them are the
  * plugin's own catalogue (src/locales/en.json). The faces are built as the
  * plugin's `KeyFace`, the same shape `titleFor` writes a key's title from, so
  * faces.test.ts can hold every line to the plugin's own functions.
@@ -10,7 +11,7 @@
  * Only the catalogue's English file is imported: src/i18n.ts would pull in all
  * fifteen. drawKey is the one browser-only part (it needs a canvas). */
 import en from "../../../../../integrations/streamdeck/src/locales/en.json";
-import { FACE, destinationLayout, layoutSvg, type FaceLayout } from "../../../../../integrations/streamdeck/src/keyImage.js";
+import { FACE, destinationLayout, type FaceLayout } from "../../../../../integrations/streamdeck/src/keyImage.js";
 import type { KeyFace, KeyTone } from "../../../../../integrations/streamdeck/src/keyFace.js";
 import type { StreamDeckKey } from "../../../../../integrations/streamdeck/src/keys.js";
 import { TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
@@ -65,12 +66,6 @@ export function layoutFor(face: KeyFace): FaceLayout {
   return destinationLayout(face.tone, face.mark, titleLines(face).length);
 }
 
-/** The mark's path, from the plugin's own SVG for the layout (24-unit box). */
-export function glyphPath(layout: FaceLayout): string {
-  const m = /<path d="([^"]+)" fill=/.exec(layoutSvg(layout));
-  return m?.[1] ?? "";
-}
-
 /** The plugin's tile image for a control key's face (imgs/keys/<action>/<tone>.png), or undefined for a destination. */
 export function tileFor(face: KeyFace): string | undefined {
   const action = face.label === "streamdeck.go.live" ? "go-live" : face.label === "streamdeck.stop.hold" ? "stop-all" : face.label.startsWith("streamdeck.preset.") ? "preset" : undefined;
@@ -87,7 +82,6 @@ let tiles: Record<string, CanvasImageSource> = {};
 export function setTiles(images: Record<string, CanvasImageSource>): void {
   tiles = images;
 }
-const glyphCache = new Map<string, Path2D>();
 const rgb = (c: readonly number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
 function lcd(ctx: CanvasRenderingContext2D, k: number): void {
@@ -110,7 +104,7 @@ function fitText(ctx: CanvasRenderingContext2D, txt: string, px: number, max: nu
 
 const KEY_TONES = new Set<KeyTone>(["idle", "live", "warn", "error", "held"]);
 
-/** Draws one key's whole face (tile, mark, name, title) into a 256 px canvas. */
+/** Draws one key's whole face (tile, name, platform, title) into a 256 px canvas. */
 export function drawKey(ctx: CanvasRenderingContext2D, face: KeyFace): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = "#08090b";
@@ -120,6 +114,7 @@ export function drawKey(ctx: CanvasRenderingContext2D, face: KeyFace): void {
     ctx.beginPath();
     ctx.roundRect(inset, inset, KS - 2 * inset, KS - 2 * inset, 0.14 * KS);
   };
+  const tone = KEY_TONES.has(face.tone) ? face.tone : "idle";
   const tile = tileFor(face);
   const img = tile ? tiles[tile] : undefined;
   if (face.mark) {
@@ -135,22 +130,13 @@ export function drawKey(ctx: CanvasRenderingContext2D, face: KeyFace): void {
     ctx.clip();
     lcd(ctx, layout.tone === "idle" ? 1 : 0.7);
     ctx.restore();
-    const ink = rgb(layout.ink);
-    let path = glyphCache.get(layout.glyph.id + layout.tone);
-    if (!path) glyphCache.set(layout.glyph.id + layout.tone, (path = new Path2D(glyphPath(layout))));
-    ctx.save();
-    ctx.translate(layout.glyph.x * SCALE, layout.glyph.y * SCALE);
-    const k = (layout.glyph.size / 24) * SCALE;
-    ctx.scale(k, k);
-    ctx.fillStyle = ink;
-    ctx.fill(path);
-    ctx.restore();
-    if (layout.name) {
-      ctx.fillStyle = ink;
-      ctx.font = `700 ${layout.name.fontSize * SCALE}px ${FONT}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(layout.name.text, layout.name.x * SCALE, layout.name.baseline * SCALE);
+    ctx.fillStyle = rgb(layout.ink);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    for (const line of [layout.name, layout.platform]) {
+      if (!line) continue;
+      ctx.font = `700 ${line.fontSize * SCALE}px ${FONT}`;
+      ctx.fillText(line.text, line.x * SCALE, line.baseline * SCALE);
     }
   } else if (img) {
     ctx.drawImage(img, 0, 0, KS, KS);
@@ -161,7 +147,6 @@ export function drawKey(ctx: CanvasRenderingContext2D, face: KeyFace): void {
     ctx.restore();
   }
   /* The title, in the state's title colour, as Stream Deck draws it at the bottom of the key. */
-  const tone = KEY_TONES.has(face.tone) ? face.tone : "idle";
   const dark = tone === "warn";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";

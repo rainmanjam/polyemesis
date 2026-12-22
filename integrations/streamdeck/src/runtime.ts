@@ -943,7 +943,7 @@ export class Runtime {
     const title = titleFor(face, this.locale);
     await s.setState(stateFor(face.tone));
     if (s.kind === "destination") {
-      // The destination's mark and name are drawn into the image; a face that is not about a
+      // The destination's name (and its platform's, in words) is drawn into the image; a face that is not about a
       // destination (missing, other programme, unreachable) goes back to the manifest's tile.
       await s.setImage?.(face.mark ? destinationImage(face.tone, face.mark, title.split("\n").length) : undefined);
     }

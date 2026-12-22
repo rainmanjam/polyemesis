@@ -112,12 +112,13 @@ Plain statements, because a shot name promises more than some pages hold.
 
 ## The theme
 
-Every shot is dark and is taken at 2x. All but three are taken from a window
+Every shot is dark and is taken at 2x. All but four are taken from a window
 1440 CSS pixels wide, so they are 2880 px wide; their height depends on the
-page (1800 px for most, up to 5902 px for `20-automod.png`). The three that are
+page (1800 px for most, up to 5902 px for `20-automod.png`). The four that are
 not: `08-mix-matrix.png` (a 1800 px window, 3600 px wide), `09-chat.png` (a
-950 px clip, 1900 px wide) and `02-routing-hero.png` (a 554 px clip at a
-1024 px window, 1108 px wide). `capture.config.ts` and
+950 px clip, 1900 px wide), `23-moderation.png` (a clip of two cards) and
+`02-routing-hero.png` (a 554 px clip at a 1024 px window, 1108 px wide).
+`capture.config.ts` and
 `lanes.config.ts` (in `ui/e2e/`) set `colorScheme: "dark"`, and the capture
 reads `html[data-theme]` at every shutter and refuses a page that is not
 `dark`. A machine set to light mode therefore cannot photograph the other theme
@@ -160,7 +161,7 @@ looks broken. It refuses when:
 
 ## The declared exceptions
 
-Every other shot photographs a real polyemesis doing real work. Four are
+Every other shot photographs a real polyemesis doing real work. Five are
 different and each is declared in the manifest's `exception` field, because an
 undeclared exception is how a policy stops meaning anything.
 
@@ -203,7 +204,7 @@ pill, above the platforms not yet set up. The page and its logic are genuine;
 whose channel it is, is not. The website's "Platform sign-in" section shows the
 connected state, with the empty form beneath it as the one-time setup.
 
-### `02-routing-hero.png` is a clip; `07-monitoring.png` is framed
+### `02-routing-hero.png` and `23-moderation.png` are clips; `07-monitoring.png` is framed
 
 `02-routing-hero.png` is a clip of the routing screen, the track rows and the
 music-rights switch for the selected destination, cropped so it stays legible at
@@ -216,6 +217,11 @@ it. On the demo's three programmes the level frames name no programme, so
 tracks 3 and 4 can read "not measured" when another programme's two-track frame
 arrived last; the committed clip is a capture checked by eye to show all four
 meters.
+
+`23-moderation.png` is the top of the `20-automod.png` frame, clipped to the
+Recommended protection and Pattern rules cards. The website's chat section uses
+it in place of `09-chat.png`, because the chat page draws platform logos and the
+website shows platform names only.
 
 `07-monitoring.png` is framed on the process table, with the log pane outside
 the window (see above). The capture asserts no per-process error chip and no

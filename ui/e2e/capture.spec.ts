@@ -1113,6 +1113,26 @@ test("automod — the rules, and the matrix that grants them", async ({ page }) 
   await expect(matrix).toBeInViewport({ ratio: 1 });
   await expect(cell).toBeInViewport({ ratio: 1 });
   await snap(page, "20-automod.png");
+
+  // THE SITE'S CHAT SECTION: the top of the same frame, clipped to the two
+  // cards. It carries platform NAMES only; the chat page draws platform logos,
+  // and the website shows none.
+  const cardOf = async (title: string) =>
+    (await page
+      .locator("[data-slot=card-title]", { hasText: title })
+      .first()
+      .locator("xpath=ancestor::div[contains(concat(' ', @class, ' '), ' bg-card ')][1]")
+      .boundingBox())!;
+  const protection = await cardOf("Recommended protection");
+  const patterns = await cardOf("Pattern rules");
+  await snap(page, "23-moderation.png", {
+    clip: {
+      x: protection.x - 8,
+      y: protection.y - 8,
+      width: patterns.x + patterns.width - protection.x + 16,
+      height: 560,
+    },
+  });
   await page.setViewportSize(vp);
 });
 

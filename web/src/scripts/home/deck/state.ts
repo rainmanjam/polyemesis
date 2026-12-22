@@ -6,8 +6,10 @@
  * disagree. Nothing in this file touches the DOM or three.js.
  *
  * The destination names are the operator's own and are illustrative (the
- * plugin draws whatever the operator called each destination); the platform
- * ids are the ones the plugin has marks for. */
+ * plugin draws whatever the operator called each destination). Platforms are
+ * named in text only: the site shows no platform logo here. */
+
+import { platformLine } from "../../../../../integrations/streamdeck/src/keyImage.js";
 
 export type DestState = "off" | "starting" | "live" | "failed";
 
@@ -45,6 +47,15 @@ export const DESTS: { platform: string; name: string }[] = [
   { platform: "x", name: "X" },
 ];
 
+/** The platform to write beside a destination's name, or undefined when the name already says it: the plugin's own rule. */
+export const platformNote = (name: string, platform: string): string | undefined => platformLine({ name, platform }, name);
+
+/** A destination as running text writes it: "Club TV (YouTube)", but "Twitch" alone. */
+export const destText = ({ name, platform }: { name: string; platform: string }): string => {
+  const note = platformNote(name, platform);
+  return note ? `${name} (${note})` : name;
+};
+
 /** The plugin's gain step and range (the Track gain dial turns 0.5 dB a step): DB_STEP, DB_MIN and
  *  DB_MAX in integrations/streamdeck/src/trackLevel.ts, which state.test.ts pins these to. */
 export const GAIN_STEP = 0.5;
@@ -58,6 +69,8 @@ const VIEWERS_LIVE = 1284;
 
 /** The title of a gain dial's touch-strip segment: the destination's name and the track. */
 export const gainName = (dial: 0 | 1): string => `${DESTS[dial].name} · Mic`;
+/** The same dial as the log writes it, with the platform where the name does not say it. */
+export const gainText = (dial: 0 | 1): string => `${destText(DESTS[dial])} · Mic`;
 
 /** What the state becomes when the visitor takes over from the scripted show: anything the show had
  *  mid-flight is finished or put back, so no key is left on a confirm face the show will never complete. */
@@ -128,8 +141,6 @@ export interface LogEntry {
   res: string;
   /** Coral marks an audio control (a dial, the routing preset); nothing else is coral. */
   audio: boolean;
-  /** The platform whose mark leads the line, when the line is about one destination. */
-  platform?: string;
 }
 export interface LogRow extends LogEntry {
   /** Seconds on the show clock. */
@@ -151,13 +162,13 @@ export function logFor(prev: DeckState, a: Action, next: DeckState): LogEntry | 
     }
     case "fail":
       return prev.dests[a.index] === "starting"
-        ? { verb: "fail", what: DESTS[a.index].name, res: "→  Failed: Timed out", audio: false, platform: DESTS[a.index].platform }
+        ? { verb: "fail", what: destText(DESTS[a.index]), res: "→  Failed: Timed out", audio: false }
         : null;
     case "dest": {
       const cur = prev.dests[a.index];
       const d = DESTS[a.index];
       const res = cur === "off" ? "→  starting" : cur === "failed" ? "→  retrying" : `→  already ${cur === "starting" ? "starting" : "live"}, tap ignored`;
-      return { verb: "tap", what: d.name, res, audio: false, platform: d.platform };
+      return { verb: "tap", what: destText(d), res, audio: false };
     }
     case "stopall": {
       const yt = youtubeLive(prev);
@@ -170,13 +181,12 @@ export function logFor(prev: DeckState, a: Action, next: DeckState): LogEntry | 
         ? null
         : { verb: "hold", what: prev.held === "stopall" ? "Stop all" : "Routing preset", res: "→  released early, nothing changed", audio: prev.held === "preset" };
     case "gain": {
-      const d = DESTS[a.dial];
-      return { verb: "turn", what: gainName(a.dial), res: `→  ${fmtDb(next.gain[a.dial])}, applied live`, audio: true, platform: d.platform };
+      return { verb: "turn", what: gainText(a.dial), res: `→  ${fmtDb(next.gain[a.dial])}, applied live`, audio: true };
     }
     case "mute":
-      return { verb: "push", what: gainName(a.dial), res: next.muted[a.dial] ? "→  MUTED" : "→  unmuted", audio: true, platform: DESTS[a.dial].platform };
+      return { verb: "push", what: gainText(a.dial), res: next.muted[a.dial] ? "→  MUTED" : "→  unmuted", audio: true };
     case "zero":
-      return { verb: "touch", what: gainName(a.dial), res: "→  0.0 dB", audio: true, platform: DESTS[a.dial].platform };
+      return { verb: "touch", what: gainText(a.dial), res: "→  0.0 dB", audio: true };
     default:
       return null;
   }
@@ -220,6 +230,9 @@ const DEST_DESC: Record<DestState, string> = {
   live: "Live",
   failed: "Failed: Timed out · tap retries",
 };
+
+/** A key's name as a row's accessible name says it. */
+export const keyName = (key: number): string => (key < 3 ? KEYS[key].name : destText(DESTS[key - 3]));
 
 /** The legend's second column for a key: what it does, or for a destination its state. */
 export const keyDesc = (s: DeckState, key: number): string => (key < 3 ? (KEYS[key].desc ?? "") : DEST_DESC[s.dests[key - 3]]);

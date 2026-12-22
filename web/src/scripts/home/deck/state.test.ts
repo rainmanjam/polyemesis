@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DESTS, GAIN_MAX, GAIN_MIN, GAIN_STEP, HOLD_MS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, logFor, keyDesc, step, takeOver, type Action, type DeckState } from "./state";
+import { DESTS, destText, GAIN_MAX, GAIN_MIN, GAIN_STEP, HOLD_MS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, logFor, keyDesc, step, takeOver, type Action, type DeckState } from "./state";
 
 const off = (): DeckState => ({ dests: ["off", "off", "off", "off", "off"], gain: [0, 0], muted: [false, false], held: null, viewers: 0 });
 
@@ -240,5 +240,11 @@ describe("logFor release", () => {
     const stop = step(REST, { type: "hold", key: "stopall" });
     expect(logFor(stop, { type: "release" }, step(stop, { type: "release" }))).toMatchObject({ what: "Stop all", audio: false });
     expect(logFor(REST, { type: "release" }, REST)).toBeNull();
+  });
+});
+
+describe("platform names, written as text", () => {
+  it("are added to a destination's name only when the name does not already say them", () => {
+    expect(DESTS.map(destText)).toEqual(["Club TV (YouTube)", "Twitch", "Kick", "Club page (Facebook)", "X"]);
   });
 });
