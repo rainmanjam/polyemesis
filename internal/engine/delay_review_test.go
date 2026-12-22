@@ -2,7 +2,10 @@ package engine
 
 import (
 	"testing"
+	"time"
 
+	"github.com/rainmanjam/polyemesis/internal/db"
+	"github.com/rainmanjam/polyemesis/internal/livevolume"
 	"github.com/rainmanjam/polyemesis/internal/supervisor"
 )
 
@@ -21,5 +24,82 @@ func TestADestinationStillFillingItsDelayIsInUse(t *testing.T) {
 	}
 	if !e.DestinationInUse(row.ID) {
 		t.Fatal("a destination still filling its broadcast delay reads as free for a new start")
+	}
+}
+
+// delayedMixRow is a delayed destination with a mix, so its graph has a level
+// that can be changed.
+func delayedMixRow(t *testing.T, e *Engine) *db.Destination {
+	t.Helper()
+	row := testDestination(0, nil)
+	row.Name, row.Profile, row.DelaySeconds = "delayed", mixProfile(0), 1
+	row.SourceID = &e.sourceID
+	saved, err := e.store.CreateDestination(row)
+	if err != nil {
+		t.Fatalf("CreateDestination: %v", err)
+	}
+	return saved
+}
+
+// mutedPlan is row's plan with its one track muted: a level-only change.
+func mutedPlan(t *testing.T, e *Engine, row *db.Destination) destPlan {
+	t.Helper()
+	muted := *row
+	muted.Profile = mixProfile(0)
+	muted.Profile.Tracks[0].Muted = true
+	return planFor(t, e, &muted)
+}
+
+// A level change on a delayed destination with no FFmpeg running has nothing to
+// send a command to. It used to be torn down for it, losing everything held.
+func TestALevelChangeWithNoFFmpegBehindTheDelayKeepsTheBuffer(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		// prepare brings the started destination to the state under test.
+		prepare func(t *testing.T, e *Engine, d *destination)
+		want    supervisor.State
+	}{
+		{"still filling", func(*testing.T, *Engine, *destination) {}, supervisor.StateStopped},
+		{"between reconnects", func(t *testing.T, e *Engine, d *destination) {
+			// The test engine has no FFmpeg binary, so the due start fails
+			// and the process waits to reconnect.
+			go feed(e.hub, 300)
+			eventually(t, "the process to be between reconnects", 5*time.Second, func() bool {
+				return d.proc.Status().State == supervisor.StateReconnecting
+			})
+		}, supervisor.StateReconnecting},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			e, _ := storeEngine(t)
+			row := delayedMixRow(t, e)
+			if err := e.startDest(planFor(t, e, row), e.hub, 0); err != nil {
+				t.Fatalf("startDest: %v", err)
+			}
+			t.Cleanup(func() { e.Stop() })
+			d := destOf(e, row.ID)
+			c.prepare(t, e, d)
+
+			e.stopDestinations(map[int64]destPlan{row.ID: mutedPlan(t, e, row)})
+
+			now := destOf(e, row.ID)
+			if now == nil || now.delay != d.delay || now.proc != d.proc {
+				t.Fatal("the destination was torn down for a level change, and its delay buffer with it")
+			}
+			if got := livevolume.Levels(now.graph.get().FilterComplex)["trk0"]; got != 0 {
+				t.Errorf("the level for the next start is %v, want 0 (muted)", got)
+			}
+			if applied, reason, ok := e.DestinationLive(row.ID); !ok || applied != AppliedRestart || reason != storedForNextStart {
+				t.Errorf("reported %q %q, want it stored for the next start", applied, reason)
+			}
+			if c.want == supervisor.StateStopped {
+				// An upstream format event must not start it early to pick the
+				// level up: it has not been started at all.
+				e.respawnStaleLevels("test")
+				time.Sleep(200 * time.Millisecond)
+				if st := d.proc.Status().State; st != c.want {
+					t.Errorf("the FFmpeg is %q before any delayed data exists", st)
+				}
+			}
+		})
 	}
 }

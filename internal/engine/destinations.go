@@ -454,8 +454,12 @@ func (e *Engine) dropRepointed(d *destination) {
 
 // tryLiveApply sends one level-only change to a running process. It returns
 // the destination to tear down when the change fell back to a restart, nil
-// otherwise.
+// otherwise. A delayed destination with no FFmpeg running is never torn down:
+// the level is stored for its next start.
 func (e *Engine) tryLiveApply(c liveCandidate) *destination {
+	if e.storeLevelBehindDelay(c) {
+		return nil
+	}
 	err := liveApplyTo(c.d.proc, c.d.graph, c.p.compiled)
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -491,6 +495,22 @@ func (e *Engine) tryLiveApply(c liveCandidate) *destination {
 		e.restartCarry[c.id] = c.d.proc
 	}
 	return c.d
+}
+
+// storeLevelBehindDelay keeps a delayed destination with no FFmpeg to send a
+// command to, storing the level for its next spawn. False for any other one.
+func (e *Engine) storeLevelBehindDelay(c liveCandidate) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.dests[c.id] != c.d || !noChildBehindDelay(c.d, c.d.proc) {
+		return false
+	}
+	c.d.graph.set(c.p.compiled)
+	next := *c.d
+	next.compiled = c.p.compiled
+	e.dests[c.id] = &next
+	e.setLiveNoteLocked(c.id, liveNote{applied: AppliedRestart, reason: storedForNextStart})
+	return true
 }
 
 // startDestinations starts everything the plan wants that is not already
