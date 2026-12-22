@@ -9,6 +9,8 @@
  * plugin draws whatever the operator called each destination). Platforms are
  * named in text only: the site shows no platform logo here. */
 
+import { platformLine } from "../../../../../integrations/streamdeck/src/keyImage.js";
+
 export type DestState = "off" | "starting" | "live" | "failed";
 
 export interface DeckState {
@@ -45,14 +47,8 @@ export const DESTS: { platform: string; name: string }[] = [
   { platform: "x", name: "X" },
 ];
 
-/** Platform names as the platforms write them: the plugin's PLATFORM_NAME (src/keyFace.ts), which state.test.ts pins these to. */
-export const PLATFORM_NAMES: Record<string, string> = { youtube: "YouTube", twitch: "Twitch", kick: "Kick", facebook: "Facebook", x: "X" };
-
-/** The platform to write beside a destination's name, or undefined when the name already says it. */
-export const platformNote = (name: string, platform: string): string | undefined => {
-  const own = PLATFORM_NAMES[platform] ?? platform;
-  return name.toLowerCase().includes(own.toLowerCase()) ? undefined : own;
-};
+/** The platform to write beside a destination's name, or undefined when the name already says it: the plugin's own rule. */
+export const platformNote = (name: string, platform: string): string | undefined => platformLine({ name, platform }, name);
 
 /** A destination as running text writes it: "Club TV (YouTube)", but "Twitch" alone. */
 export const destText = ({ name, platform }: { name: string; platform: string }): string => {

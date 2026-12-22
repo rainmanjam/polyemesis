@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PLATFORM_NAME } from "../../../../../integrations/streamdeck/src/keyFace.js";
-import { DESTS, PLATFORM_NAMES, destText, GAIN_MAX, GAIN_MIN, GAIN_STEP, HOLD_MS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, logFor, keyDesc, step, takeOver, type Action, type DeckState } from "./state";
+import { DESTS, destText, GAIN_MAX, GAIN_MIN, GAIN_STEP, HOLD_MS, KEYS, LOOP, REST, REST_LOG, START, createStore, dialDesc, logFor, keyDesc, step, takeOver, type Action, type DeckState } from "./state";
 
 const off = (): DeckState => ({ dests: ["off", "off", "off", "off", "off"], gain: [0, 0], muted: [false, false], held: null, viewers: 0 });
 
@@ -245,10 +244,6 @@ describe("logFor release", () => {
 });
 
 describe("platform names, written as text", () => {
-  it("are the plugin's own, for every platform a destination here uses", () => {
-    for (const d of DESTS) expect(PLATFORM_NAMES[d.platform]).toBe(PLATFORM_NAME[d.platform]);
-  });
-
   it("are added to a destination's name only when the name does not already say them", () => {
     expect(DESTS.map(destText)).toEqual(["Club TV (YouTube)", "Twitch", "Kick", "Club page (Facebook)", "X"]);
   });

@@ -1,19 +1,21 @@
 /* What each of the eight keys draws, from the plugin's own key code.
  *
- * The control keys are the plugin's tile images, and the words on every key are
- * the plugin's own catalogue (src/locales/en.json). The faces are built as the
+ * The control keys are the plugin's tile images. A destination key has no logo:
+ * its tile colour, the destination's name, the platform line and where they sit
+ * all come from `destinationLayout` in
+ * integrations/streamdeck/src/keyImage.ts, and the words under them are the
+ * plugin's own catalogue (src/locales/en.json). The faces are built as the
  * plugin's `KeyFace`, the same shape `titleFor` writes a key's title from, so
- * faces.test.ts can hold every line to the plugin's own functions. A destination
- * key has no logo: the plugin's tile colour for its state, the destination's
- * name, the platform in small text when the name does not say it, then the state.
+ * faces.test.ts can hold every line to the plugin's own functions.
  *
  * Only the catalogue's English file is imported: src/i18n.ts would pull in all
  * fifteen. drawKey is the one browser-only part (it needs a canvas). */
 import en from "../../../../../integrations/streamdeck/src/locales/en.json";
+import { FACE, destinationLayout, type FaceLayout } from "../../../../../integrations/streamdeck/src/keyImage.js";
 import type { KeyFace, KeyTone } from "../../../../../integrations/streamdeck/src/keyFace.js";
 import type { StreamDeckKey } from "../../../../../integrations/streamdeck/src/keys.js";
-import { KEY_COLOURS, SHADE_SLOPE, SHADE_TOP, TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
-import { DESTS, platformNote, type DeckState, type DestState } from "./state";
+import { TITLE_COLOURS } from "../../../../../integrations/streamdeck/scripts/keyPalette.mjs";
+import { DESTS, type DeckState, type DestState } from "./state";
 
 const catalogue = en as Record<string, string>;
 const say = (key: StreamDeckKey, vars: Record<string, string | number> = {}): string =>
@@ -58,6 +60,12 @@ export function titleLines(face: KeyFace): string[] {
   return lines;
 }
 
+/** The layout of a destination key's image: the plugin's, for this face's title. */
+export function layoutFor(face: KeyFace): FaceLayout {
+  if (!face.mark) throw new Error("layoutFor: not a destination face");
+  return destinationLayout(face.tone, face.mark, titleLines(face).length);
+}
+
 /** The plugin's tile image for a control key's face (imgs/keys/<action>/<tone>.png), or undefined for a destination. */
 export function tileFor(face: KeyFace): string | undefined {
   const action = face.label === "streamdeck.go.live" ? "go-live" : face.label === "streamdeck.stop.hold" ? "stop-all" : face.label.startsWith("streamdeck.preset.") ? "preset" : undefined;
@@ -67,8 +75,6 @@ export function tileFor(face: KeyFace): string | undefined {
 /* ----------------------------------------------------------------- drawing */
 
 const KS = 256;
-/** The plugin's key is 144 units square; the sizes below are in those units. */
-const FACE = 144;
 const SCALE = KS / FACE;
 const FONT = '"Helvetica Neue",Helvetica,Arial,sans-serif';
 let tiles: Record<string, CanvasImageSource> = {};
@@ -77,8 +83,6 @@ export function setTiles(images: Record<string, CanvasImageSource>): void {
   tiles = images;
 }
 const rgb = (c: readonly number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
-/** A stop of the tile's gradient: the state's key colour, lit as the plugin's tiles are. */
-const shade = (tone: KeyTone, k: number) => rgb(KEY_COLOURS[tone].map((v: number) => Math.min(255, Math.round(v * k))));
 
 function lcd(ctx: CanvasRenderingContext2D, k: number): void {
   /* A little LCD character under the glyphs: backlight falloff toward the edges. */
@@ -114,28 +118,25 @@ export function drawKey(ctx: CanvasRenderingContext2D, face: KeyFace): void {
   const tile = tileFor(face);
   const img = tile ? tiles[tile] : undefined;
   if (face.mark) {
+    const layout = layoutFor(face);
     const g = ctx.createLinearGradient(0, 0, 0, KS);
-    g.addColorStop(0, shade(tone, SHADE_TOP));
-    g.addColorStop(1, shade(tone, SHADE_TOP - SHADE_SLOPE));
+    g.addColorStop(0, rgb(layout.tileTop));
+    g.addColorStop(1, rgb(layout.tileBottom));
     ctx.fillStyle = g;
     clip();
     ctx.fill();
     ctx.save();
     clip();
     ctx.clip();
-    lcd(ctx, tone === "idle" ? 1 : 0.7);
+    lcd(ctx, layout.tone === "idle" ? 1 : 0.7);
     ctx.restore();
-    /* The destination's own name, as large as fits, and under it the platform when the name does not say it. */
-    const { name, platform } = face.mark;
-    ctx.fillStyle = rgb(TITLE_COLOURS[tone]);
+    ctx.fillStyle = rgb(layout.ink);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    fitText(ctx, name, 40 * SCALE, KS - 20 * SCALE, 16 * SCALE);
-    ctx.fillText(name, KS / 2, 44 * SCALE);
-    const note = platformNote(name, platform);
-    if (note) {
-      fitText(ctx, note, 22 * SCALE, KS - 20 * SCALE, 13 * SCALE);
-      ctx.fillText(note, KS / 2, 71 * SCALE);
+    for (const line of [layout.name, layout.platform]) {
+      if (!line) continue;
+      ctx.font = `700 ${line.fontSize * SCALE}px ${FONT}`;
+      ctx.fillText(line.text, line.x * SCALE, line.baseline * SCALE);
     }
   } else if (img) {
     ctx.drawImage(img, 0, 0, KS, KS);
