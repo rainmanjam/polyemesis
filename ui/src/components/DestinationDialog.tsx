@@ -832,17 +832,29 @@ export function DestinationDialog({ open, onOpenChange, destination, onSaved, in
   // button reads rather than a value it sends.
   const [sourceId, setSourceId] = useState<string>("");
   const choices = useMemo(() => sourceChoices(sources), [sources]);
+  // The dialog stays mounted between openings, so the choice and the list it was
+  // made from are both dropped on each opening. Keeping either one saved the
+  // previous opening's programme onto the next destination. Declared before the
+  // seeding effect so that in one pass the reset runs first.
+  const sourcePicked = useRef(false);
+  useEffect(() => {
+    if (!open) return;
+    sourcePicked.current = false;
+    setSourceId("");
+    setSourcesRead(pendingRead);
+  }, [open, destination, initialSourceId]);
   // The starting value has to wait for the list, because what it should be
   // DEPENDS on the list: the only programme when there is one, and deliberately
-  // nothing when there are several. Applied only while nothing has been chosen,
-  // so it cannot overwrite an operator mid-edit or reset an existing
-  // destination's programme when the fetch resolves late.
+  // nothing when there are several. Applied again whenever the list changes,
+  // until the operator touches the picker, so a late fetch cannot overwrite an
+  // operator mid-edit.
   useEffect(() => {
     if (!open || choices.length === 0) return;
     // A30: a new destination opened from a programme starts on that programme,
     // provided it is still in the list. A stale id falls back to the usual rule.
     const fromCard = destination === null && initialSourceId && sourceIsChosen(initialSourceId, choices) ? initialSourceId : null;
-    setSourceId((current) => (current === "" ? (fromCard ?? initialSourceValue(destination, choices)) : current));
+    // Read inside the updater: it runs after the reset above has cleared it.
+    setSourceId((current) => (sourcePicked.current ? current : (fromCard ?? initialSourceValue(destination, choices))));
   }, [open, choices, destination, initialSourceId]);
   const [guidanceRead, setGuidanceRead] = useState<ReadState<PlatformPresetInfo[]>>(pendingRead);
   const guidance = rowsOf(guidanceRead);
@@ -997,6 +1009,9 @@ export function DestinationDialog({ open, onOpenChange, destination, onSaved, in
       setBitrate(160);
       setAccountId("none");
       setRenditionId(PASSTHROUGH);
+      setCaptionMode("off");
+      setGoLiveTitle("");
+      setXGoLiveTweet("first");
     }
     // reloadAccounts is stable (useCallback with no deps), so listing it does
     // not re-run this effect; it is listed because the effect calls it.
@@ -1380,7 +1395,13 @@ export function DestinationDialog({ open, onOpenChange, destination, onSaved, in
           {choices.length > 1 && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="dest-source">{t("dest.source")}</Label>
-              <Select value={sourceId} onValueChange={setSourceId}>
+              <Select
+                value={sourceId}
+                onValueChange={(v) => {
+                  sourcePicked.current = true;
+                  setSourceId(v);
+                }}
+              >
                 <SelectTrigger id="dest-source" data-testid="source-picker">
                   <SelectValue placeholder={t("dest.sourcePlaceholder")} />
                 </SelectTrigger>

@@ -165,3 +165,20 @@ func TestComposeAgreesWithTheImagesRuntimeTail(t *testing.T) {
 		}
 	}
 }
+
+// /data holds polyemesis.db, which carries every destination stream key in
+// plaintext, so the directory must be 0750 in every image, not only the
+// default one. A bare `mkdir` leaves it at the umask's 0755.
+func TestEveryImageLocksDownTheDataDirectory(t *testing.T) {
+	root := repoRootFromTest(t)
+	lockedData := regexp.MustCompile(`mkdir -p /data[^\n]*chmod 0750 /data`)
+	for _, name := range []string{"Dockerfile", "Dockerfile.cuda", "Dockerfile.vaapi"} {
+		raw, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !lockedData.Match(raw) {
+			t.Errorf("%s creates /data without `chmod 0750 /data`; the database holds stream keys in plaintext", name)
+		}
+	}
+}

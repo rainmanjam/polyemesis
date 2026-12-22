@@ -11,6 +11,7 @@ import {
   Download,
   HardDrive,
   Loader2,
+  Scissors,
   Video,
   Trash2,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/AppLayout";
+import { Link } from "react-router";
 import { Stat } from "@/components/signature/Stat";
 import { useIngestLive, useLiveData } from "@/hooks/useLiveData";
 import { StatusPill } from "@/components/StatusPill";
@@ -163,6 +165,19 @@ export function RecordingsPage() {
   }, [t]);
 
   useEffect(load, [load, recordingsRevision]);
+
+  /* The clip link follows the Library's rule: offered only where the server
+     has the job queue that cuts clips. A read that fails offers nothing. */
+  const [clipsAvailable, setClipsAvailable] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        setClipsAvailable((await api.library()).jobsAvailable);
+      } catch {
+        setClipsAvailable(false);
+      }
+    })();
+  }, []);
 
   const recordings = rowsOf(recRead);
   const stems = rowsOf(stemRead);
@@ -390,6 +405,13 @@ export function RecordingsPage() {
                   <TableCell>
                     <div className="flex justify-end gap-0.5">
                       <RecordingChatMenu recording={r} />
+                      {clipsAvailable && (
+                        <Button variant="ghost" size="icon-sm" asChild aria-label={t("lib.clip")}>
+                          <Link to={`/clips/${r.id}`} title={t("lib.clipTitle")}>
+                            <Scissors />
+                          </Link>
+                        </Button>
+                      )}
                       <Button variant="ghost" size="icon-sm" asChild aria-label={t("rec.download")}>
                         <a href={api.downloadUrl(r.id)} download>
                           <Download />

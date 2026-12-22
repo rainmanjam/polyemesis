@@ -81,6 +81,18 @@ let programme: number | null | undefined;
 /** Dedupe across the socket and the initial fetch: the two overlap by exactly
  *  the messages that arrived while the fetch was in flight. */
 let seen = new Set<string>();
+/** True once this feed's socket has opened, so the next open is a reconnect. */
+let opened = false;
+/** Only the newest history read is applied: an older one answering late would
+ *  put back what a newer one dropped. */
+let loadGen = 0;
+/** Removals that happen while a history read is in flight. The answer may have
+ *  been built before them, so they are applied to it as well. */
+const inFlight = new Set<Array<(m: ChatMessage) => boolean>>();
+
+function noteRemoval(doomed: (m: ChatMessage) => boolean) {
+  inFlight.forEach((removals) => removals.push(doomed));
+}
 
 function emit(patch: Partial<FeedState>) {
   feed = { ...feed, ...patch };
@@ -119,6 +131,7 @@ function appendMessage(m: ChatMessage) {
 function forgetMessage(m: { platform: ChatPlatform; account?: string; id: string }) {
   const key = `${m.platform}\u0000${m.account ?? ""}\u0000${m.id}`;
   seen.delete(key);
+  noteRemoval((x) => messageKey(x) === key);
   emit({ messages: feed.messages.filter((x) => messageKey(x) !== key) });
 }
 
@@ -146,6 +159,7 @@ function applyRetraction(r: ChatRetraction) {
     return ids.has(m.id);
   };
 
+  noteRemoval(doomed);
   const kept = feed.messages.filter((m) => !doomed(m));
   if (kept.length === feed.messages.length) return;
 
@@ -156,13 +170,22 @@ function applyRetraction(r: ChatRetraction) {
   emit({ messages: kept });
 }
 
-async function loadHistory() {
+/** Read the scrollback. With `replace`, rows already on screen are dropped
+ *  unless the answer still holds them or they arrived while it was being read:
+ *  after a dropped socket, a row the server no longer has was removed. */
+async function loadHistory(replace = false) {
+  const gen = ++loadGen;
+  const stale = new Set(replace ? feed.messages.map(messageKey) : []);
+  const removals: Array<(m: ChatMessage) => boolean> = [];
+  inFlight.add(removals);
   try {
     const view = await api.chatOverview(CLIENT_LIMIT);
-    seen = new Set(view.messages.map(messageKey));
+    if (gen !== loadGen) return;
+    const history = view.messages.filter((m) => !removals.some((doomed) => doomed(m)));
+    seen = new Set(history.map(messageKey));
     // Anything the socket delivered while this was in flight is kept: the
     // fetch is the floor of the scrollback, not the whole of it.
-    const live = feed.messages.filter((m) => !seen.has(messageKey(m)));
+    const live = feed.messages.filter((m) => !seen.has(messageKey(m)) && !stale.has(messageKey(m)));
     live.forEach((m) => seen.add(messageKey(m)));
     emit({
       loading: false,
@@ -172,13 +195,16 @@ async function loadHistory() {
       statuses: view.statuses ?? [],
       limits: view.limits ?? [],
       stats: view.stats ?? null,
-      messages: [...view.messages, ...live],
+      messages: [...history, ...live].slice(-CLIENT_LIMIT),
     });
   } catch (err) {
+    if (gen !== loadGen) return;
     emit({
       loading: false,
       error: err instanceof Error ? err.message : "Could not load chat.",
     });
+  } finally {
+    inFlight.delete(removals);
   }
 }
 
@@ -197,6 +223,9 @@ function openSocket() {
     if (socket !== ws) return;
     retries = 0;
     emit({ connected: true });
+    // Messages and deletions sent while the socket was down never arrived.
+    if (opened) void loadHistory(true);
+    opened = true;
   };
   ws.onmessage = (ev) => {
     if (socket !== ws) return;
@@ -238,6 +267,7 @@ function acquire() {
   if (refs === 1) {
     feed = { ...EMPTY };
     seen = new Set();
+    opened = false;
     openSocket();
     void loadHistory();
   }

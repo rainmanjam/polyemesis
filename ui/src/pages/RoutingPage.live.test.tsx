@@ -3,10 +3,11 @@
 import { translate } from "@/lib/i18n";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes } from "react-router";
 import { toast } from "sonner";
 
 import { RoutingPage } from "./RoutingPage";
+import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LiveDataContext, type LiveData } from "@/hooks/useLiveData";
 import { api, type DestinationWithRouting } from "@/lib/api";
@@ -800,5 +801,62 @@ describe("a matrix VOD mix says that a gain change restarts the destination", ()
     stored = dest({ vodProfile: storedProfile() } as Partial<Destination>);
     await renderPage();
     expect(screen.queryByText(/restarts the destination for a moment/)).toBeNull();
+  });
+});
+
+describe("leaving a routing draft", () => {
+  async function renderInDataRouter() {
+    // The server always sends the sample rate (routing.Profile has no
+    // omitempty on it); without it every draft reads as changing it.
+    stored.profile.sampleRate = 48000;
+    const router = createMemoryRouter(
+      [
+        {
+          element: (
+            <>
+              <UnsavedChangesGuard />
+              <Outlet />
+            </>
+          ),
+          children: [{ path: "/routing/:id", element: <RoutingPage /> }],
+        },
+      ],
+      { initialEntries: ["/routing/7"] },
+    );
+    render(
+      <LiveDataContext.Provider value={live()}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+        </TooltipProvider>
+      </LiveDataContext.Provider>,
+    );
+    await screen.findAllByRole("button", { name: "Mute track 1" });
+    return router;
+  }
+  const click = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const prompt = () => screen.queryByText(translate("en", "save.leaveTitle"));
+
+  it("asks before switching destination, and stays put on Cancel", async () => {
+    const router = await renderInDataRouter();
+    await click("Mute track 1");
+    await act(async () => void router.navigate("/routing/8"));
+    expect(prompt()).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/routing/7");
+    await click(translate("en", "common.cancel"));
+    expect(prompt()).toBeNull();
+    expect(screen.getByRole("button", { name: "Unmute track 1" })).toBeTruthy();
+
+    await act(async () => void router.navigate("/routing/8"));
+    await click(translate("en", "common.discard"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/routing/8"));
+  });
+
+  it("does not ask once the edit has been put back", async () => {
+    const router = await renderInDataRouter();
+    await click("Mute track 1");
+    await click("Unmute track 1");
+    await act(async () => void router.navigate("/routing/8"));
+    expect(prompt()).toBeNull();
+    expect(router.state.location.pathname).toBe("/routing/8");
   });
 });

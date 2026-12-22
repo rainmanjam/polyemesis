@@ -185,7 +185,7 @@ COPY --from=build /out/polyemesis /usr/local/bin/polyemesis
 # The NVIDIA device nodes are world-accessible (unlike /dev/dri render nodes),
 # so unlike the VAAPI image this needs no supplementary group at runtime.
 RUN useradd --system --uid 10001 --create-home --home-dir /home/polyemesis polyemesis \
- && mkdir -p /data && chown polyemesis:polyemesis /data
+ && mkdir -p /data && chown polyemesis:polyemesis /data && chmod 0750 /data
 VOLUME ["/data"]
 USER polyemesis
 WORKDIR /data

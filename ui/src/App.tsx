@@ -1,5 +1,7 @@
-import { lazy, useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { createContext, lazy, useCallback, useContext, useEffect, useState } from "react";
+import { createBrowserRouter, Navigate, Route, Routes, useRouteError } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { UnsavedChangesGuard } from "@/components/UnsavedChangesGuard";
 import { Toaster, toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LiveDataProvider } from "@/components/LiveDataProvider";
@@ -84,7 +86,7 @@ function isOverlayRoute(): boolean {
 /** Whether this page load is the public player.
  *
  *  Read from the raw location rather than from a route, because the decision has
- *  to be made before <BrowserRouter> exists — the auth gate below runs first,
+ *  to be made before the router exists — the auth gate below runs first,
  *  and a viewer has no session for it to resolve. */
 function isWatchRoute(): boolean {
   const p = window.location.pathname;
@@ -113,6 +115,110 @@ async function loadDisplayZone(): Promise<void> {
   } catch {
     setDisplayTimeZone("UTC");
   }
+}
+
+type Session = { username: string; onSignOut: () => void };
+
+const ConsoleSession = createContext<Session | null>(null);
+
+/** A render error inside the router goes on to AppBoundary, as it did before,
+ *  rather than to the router's own error screen. */
+function RethrowRouteError(): never {
+  throw useRouteError();
+}
+
+/* A data router, because useBlocker (the unsaved-changes prompt) needs one. It
+ * holds a single catch-all so the <Routes> below stay as they were. Made once,
+ * on first use: it listens to the browser's history for the life of the page. */
+let consoleRouter: ReturnType<typeof createBrowserRouter> | undefined;
+const getConsoleRouter = () =>
+  (consoleRouter ??= createBrowserRouter([
+    { path: "*", element: <ConsoleShell />, errorElement: <RethrowRouteError /> },
+  ]));
+
+function ConsoleRouter({ username, onSignOut }: Readonly<Session>) {
+  const router = getConsoleRouter();
+  return (
+    <ConsoleSession.Provider value={{ username, onSignOut }}>
+      <RouterProvider router={router} />
+    </ConsoleSession.Provider>
+  );
+}
+
+function ConsoleShell() {
+  const { username, onSignOut } = useContext(ConsoleSession)!;
+  const { theme } = useTheme();
+  return (
+    <>
+      <TooltipProvider delayDuration={300}>
+        {/* The live data socket is opened once, at the top, and shared by every
+            page. Opening one per page would mean N sockets and N status feeds. */}
+        <UnsavedChangesGuard />
+        <LiveDataProvider>
+          <Routes>
+            <Route element={<AppLayout username={username} onSignOut={onSignOut} />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/sources" element={<SourcesPage />} />
+              <Route path="/meters" element={<MetersPage />} />
+              <Route path="/routing" element={<RoutingPage />} />
+              <Route path="/routing/:id" element={<RoutingPage />} />
+              <Route path="/renditions" element={<RenditionsPage />} />
+              <Route
+                path="/playout"
+                element={
+                  <LazyBoundary fallback={<RouteFallback />}>
+                    <PlayoutPage />
+                  </LazyBoundary>
+                }
+              />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/recordings" element={<RecordingsPage />} />
+              <Route path="/clips" element={<ClipsPage />} />
+              {/* The clip editor is per-recording and reached from the
+                  library, never from the nav. */}
+              <Route
+                path="/clips/:id"
+                element={
+                  <LazyBoundary fallback={<RouteFallback />}>
+                    <ClipEditor />
+                  </LazyBoundary>
+                }
+              />
+              <Route
+                path="/jobs"
+                element={
+                  <LazyBoundary fallback={<RouteFallback />}>
+                    <JobsPage />
+                  </LazyBoundary>
+                }
+              />
+              <Route
+                path="/chat"
+                element={
+                  <LazyBoundary fallback={<RouteFallback />}>
+                    <ChatPage />
+                  </LazyBoundary>
+                }
+              />
+              <Route path="/automation" element={<AutomationPage />} />
+              <Route
+                path="/monitoring"
+                element={
+                  <LazyBoundary fallback={<RouteFallback />}>
+                    <MonitoringPage />
+                  </LazyBoundary>
+                }
+              />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/system" element={<SystemPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </LiveDataProvider>
+        <Toaster theme={theme} position="bottom-right" richColors closeButton />
+      </TooltipProvider>
+    </>
+  );
 }
 
 type Gate =
@@ -217,76 +323,7 @@ function AppRoutes() {
     );
   }
 
-  return (
-    <BrowserRouter>
-      <TooltipProvider delayDuration={300}>
-        {/* The live data socket is opened once, at the top, and shared by every
-            page. Opening one per page would mean N sockets and N status feeds. */}
-        <LiveDataProvider>
-          <Routes>
-            <Route element={<AppLayout username={gate.username} onSignOut={signOut} />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/sources" element={<SourcesPage />} />
-              <Route path="/meters" element={<MetersPage />} />
-              <Route path="/routing" element={<RoutingPage />} />
-              <Route path="/routing/:id" element={<RoutingPage />} />
-              <Route path="/renditions" element={<RenditionsPage />} />
-              <Route
-                path="/playout"
-                element={
-                  <LazyBoundary fallback={<RouteFallback />}>
-                    <PlayoutPage />
-                  </LazyBoundary>
-                }
-              />
-              <Route path="/library" element={<LibraryPage />} />
-              <Route path="/recordings" element={<RecordingsPage />} />
-              <Route path="/clips" element={<ClipsPage />} />
-              {/* The clip editor is per-recording and reached from the
-                  library, never from the nav. */}
-              <Route
-                path="/clips/:id"
-                element={
-                  <LazyBoundary fallback={<RouteFallback />}>
-                    <ClipEditor />
-                  </LazyBoundary>
-                }
-              />
-              <Route
-                path="/jobs"
-                element={
-                  <LazyBoundary fallback={<RouteFallback />}>
-                    <JobsPage />
-                  </LazyBoundary>
-                }
-              />
-              <Route
-                path="/chat"
-                element={
-                  <LazyBoundary fallback={<RouteFallback />}>
-                    <ChatPage />
-                  </LazyBoundary>
-                }
-              />
-              <Route path="/automation" element={<AutomationPage />} />
-              <Route
-                path="/monitoring"
-                element={
-                  <LazyBoundary fallback={<RouteFallback />}>
-                    <MonitoringPage />
-                  </LazyBoundary>
-                }
-              />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/system" element={<SystemPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </LiveDataProvider>
-        <Toaster theme={theme} position="bottom-right" richColors closeButton />
-      </TooltipProvider>
-    </BrowserRouter>
-  );
+  return <ConsoleRouter username={gate.username} onSignOut={signOut} />;
 }
 
 /** The console. The theme provider sits above everything, including the

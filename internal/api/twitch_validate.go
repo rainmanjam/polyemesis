@@ -226,7 +226,12 @@ func (s *Server) refreshNow(ctx context.Context, acct *db.PlatformAccount) (*db.
 		return nil, fmt.Errorf("developer credentials for %s are missing", cur.Platform)
 	}
 	seen := cur.Revision()
-	tok, err := provider.Refresh(ctx, creds.ClientID, creds.ClientSecret, cur.RefreshToken)
+	rctx, cancel, err := refreshContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cancel()
+	tok, err := provider.Refresh(rctx, creds.ClientID, creds.ClientSecret, cur.RefreshToken)
 	if err != nil {
 		// As tokenFor does: the account's health says "failing to refresh"
 		// with the platform's words.

@@ -43,7 +43,9 @@ func writeFile(t *testing.T, dir, name string, size int) string {
 }
 
 // writeSegments lays down one file per age, newest-relative to now, and returns
-// the names in the same order so a test can name expectations by age.
+// the names in the same order so a test can name expectations by age. Each file
+// is last modified when it started, as a closed one would be: a file written
+// moments ago is protected as still being written.
 func writeSegments(t *testing.T, dir string, now time.Time, ages []time.Duration, sizes []int) []string {
 	t.Helper()
 	names := make([]string, len(ages))
@@ -53,7 +55,8 @@ func writeSegments(t *testing.T, dir string, now time.Time, ages []time.Duration
 		if sizes != nil {
 			size = sizes[i]
 		}
-		writeFile(t, dir, names[i], size)
+		path := writeFile(t, dir, names[i], size)
+		setModTime(t, path, now.Add(-age))
 	}
 	return names
 }

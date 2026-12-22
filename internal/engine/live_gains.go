@@ -152,6 +152,10 @@ const copyNoEffect = "copy destinations pass audio through unchanged, so the lev
 // matrix cell, an encoder or an upstream move.
 const structuralRestart = "the change alters more than a level, so the destination was restarted with it"
 
+// storedForNextStart is said of a level changed while a delayed destination has
+// no FFmpeg to send it to.
+const storedForNextStart = "no FFmpeg is running behind the broadcast delay, so the level is used when one next starts; the buffer is kept"
+
 // copyPathOf reports whether a destination's argv ignores its graph. Such an
 // output has no volume stage to move.
 func copyPathOf(row *db.Destination) bool {
@@ -214,8 +218,9 @@ type staleLevelProc struct {
 
 // staleLevelProcs lists the running destination processes, primary and
 // backup, whose argv levels differ from their holders'. The destinations are
-// snapshotted under e.mu and judged outside it, since the judgement takes the
-// process's and the holder's own locks.
+// snapshotted under e.mu and their staleness judged outside it, since that
+// takes the process's and the holder's own locks. Only noChildBehindDelay,
+// which needs delay.due, asks a process its state under e.mu.
 func (e *Engine) staleLevelProcs() []staleLevelProc {
 	type cand struct {
 		name   string
@@ -228,10 +233,12 @@ func (e *Engine) staleLevelProcs() []staleLevelProc {
 		if d == nil || d.row == nil || copyPathOf(d.row) {
 			continue
 		}
-		if d.proc != nil && d.graph != nil {
+		// Not one with no child behind a delay: its holder is ahead of its
+		// argv only until it spawns, and a restart would start it early.
+		if d.proc != nil && d.graph != nil && !noChildBehindDelay(d, d.proc) {
 			cands = append(cands, cand{d.row.Name, d.proc, d.graph})
 		}
-		if d.backup != nil && d.backupGraph != nil {
+		if d.backup != nil && d.backupGraph != nil && !noChildBehindDelay(d, d.backup) {
 			cands = append(cands, cand{d.row.Name + " (backup)", d.backup, d.backupGraph})
 		}
 	}
@@ -295,6 +302,23 @@ func (e *Engine) onUpstreamState(s supervisor.Status) {
 	e.onState(s)
 }
 
+// noChildBehindDelay reports whether p, one of d's processes, has no FFmpeg
+// running behind a delay buffer: the buffer is still filling, or the process is
+// between reconnects, held or given up. A level for it is only stored -- the
+// next spawn reads the holder -- and restarting the destination to deliver one
+// would throw the buffer away. Caller holds e.mu, which also orders the answer
+// against delayDue: it marks the line due under that lock and starts after.
+func noChildBehindDelay(d *destination, p *supervisor.Process) bool {
+	if d.delay == nil {
+		return false
+	}
+	if !d.delay.due {
+		return true
+	}
+	st := p.Status().State
+	return st != supervisor.StateRunning && st != supervisor.StateStarting
+}
+
 // fallbackReason is the operator-facing reason a live change became a restart.
 func fallbackReason(err error) string {
 	if err == nil {
@@ -316,6 +340,13 @@ func (e *Engine) liveBackup(d *destination, compiled routing.Result) bool {
 		e.setLiveNote(d.row.ID, liveNote{applied: AppliedLive, reason: copyNoEffect})
 		return true
 	}
+	e.mu.Lock()
+	if noChildBehindDelay(d, d.backup) {
+		d.backupGraph.set(compiled)
+		e.mu.Unlock()
+		return true
+	}
+	e.mu.Unlock()
 	if err := liveApplyTo(d.backup, d.backupGraph, compiled); err != nil {
 		e.setLiveNote(d.row.ID, liveNote{applied: AppliedRestart, reason: fallbackReason(err)})
 		return false
