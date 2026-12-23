@@ -59,14 +59,14 @@ interface Piece {
 /** Scripts that may break between any two characters. */
 const CJK = /[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7A3]/;
 /** Words made of parts break between them, which the rule below does not know. */
-const PARTS: Record<string, number> = { Unreachable: 7, Reconnecting: 9, unavailable: 7, programme: 3, Unvollständig: 6, eingerichtet: 3 };
+const PARTS = new Map(Object.entries({ Unreachable: 7, Reconnecting: 9, unavailable: 7, programme: 3, Unvollständig: 6, eingerichtet: 3 }));
 /** A syllable's start: a consonant (or a pair written as one sound) with a vowel after it. */
 const SYLLABLE = /^(?:schr|sch|[bcdfgpt]r|[bcfgp]l|gn|ch|sh|th|ph|sz|cz|rz|[^\P{L}aeiouyàâãáäåąçéèêëęíìîïıóòôõöúùûüаеёиоуыэюяіїє'ьъй])[aeiouyàâãáäåąéèêëęíìîïıóòôõöúùûüаеёиоуыэюяіїє]/iu;
 
 /** Where a word too wide for a key may be broken, nearest the middle; undefined when nowhere is right. */
 function breakAt(word: string): number | undefined {
   if (word.includes("{")) return undefined;
-  const own = PARTS[word];
+  const own = PARTS.get(word);
   if (own) return own;
   const hyphen = word.indexOf("-") + 1;
   if (hyphen > 1 && hyphen < word.length) return hyphen;
@@ -82,7 +82,8 @@ function breakAt(word: string): number | undefined {
 function piecesOf(line: string): Piece[] {
   const split = (word: string, before: Piece["before"]): Piece[] => {
     const at = emsOf(word) > KEY_EMS ? breakAt(word) : undefined;
-    if (at === undefined) return [{ text: word, before }];
+    // Only a break that leaves both halves shorter, so this always ends.
+    if (at === undefined || !(at > 0 && at < word.length)) return [{ text: word, before }];
     return [{ text: word.slice(0, at), before }, ...split(word.slice(at), "")];
   };
   return line.split(" ").flatMap((word) => split(word, " "));

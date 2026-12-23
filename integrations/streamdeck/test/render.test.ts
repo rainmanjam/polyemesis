@@ -81,6 +81,12 @@ describe("wrapTitle", () => {
     expect(wrapTitle("Non configurato").replace("-\n", "")).toBe("Non configurato");
   });
 
+  it("takes any word a server sends, including the names every object has", () => {
+    for (const word of ["constructor", "hasOwnProperty", "toLocaleString", "__proto__", "W".repeat(300)]) {
+      expect(wrapTitle(`Failed\n${word}`).replaceAll(/-?\n/g, "")).toContain(word);
+    }
+  });
+
   it("never passes four lines or changes on a second pass", () => {
     expect(wrapTitle("Failed\nStream key rejected +2")).toBe("Failed\nStream\nkey\nrejected +2");
     const full = "Failed\nKey rejected\nThe server said a long thing\nBackup down";
