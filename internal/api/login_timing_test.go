@@ -51,18 +51,17 @@ func TestWrongUsernameCostsAPasswordHashAndAThrottledOneDoesNot(t *testing.T) {
 	h := productionCostServer(t)
 
 	// The fastest of several, so a busy machine inflating one sample does not
-	// decide the result. Each from its own address: no penalties in play.
-	fastest := func(username string, net int) time.Duration {
-		best := time.Hour
-		for i := 0; i < 4; i++ {
-			addr := "198.51." + strconv.Itoa(net) + "." + strconv.Itoa(i+1) + ":1000"
-			best = min(best, timedLogin(t, h, addr, username, http.StatusUnauthorized))
-		}
-		return best
+	// decide the result, and taken in turns, so a machine that changes speed
+	// partway slows both. Each from its own address: no penalties in play.
+	wrongPassword, wrongUsername := time.Hour, time.Hour
+	for i := 0; i < 5; i++ {
+		host := "." + strconv.Itoa(i+1) + ":1000"
+		wrongPassword = min(wrongPassword, timedLogin(t, h, "198.51.1"+host, "admin", http.StatusUnauthorized))
+		wrongUsername = min(wrongUsername, timedLogin(t, h, "198.51.2"+host, "nobody", http.StatusUnauthorized))
 	}
-	wrongPassword := fastest("admin", 1)
-	wrongUsername := fastest("nobody", 2)
-	if wrongUsername < wrongPassword/2 {
+	// A quarter, not a half: without the hash the answer takes a few percent
+	// of this, and a shared CI machine can double a sample.
+	if wrongUsername < wrongPassword/4 {
 		t.Errorf("wrong username answered in %v, wrong password in %v: the username can be told apart", wrongUsername, wrongPassword)
 	}
 
