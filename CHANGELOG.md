@@ -8,6 +8,8 @@ its first tagged release.
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-23
+
 ### Added
 
 - A **Stream status** action for the Stream Deck Neo's Infobar: how many
@@ -66,6 +68,7 @@ its first tagged release.
   The app was dropping those messages.
 - Words on the Stream Deck + touch strip, such as **Not paired**, are no longer
   cut off, and long labels on Stream Deck keys, such as **Hold to stop**, wrap.
+  A dial that needs an admin token says **Admin only**.
 - A Stream Deck key or dial with nothing chosen for it says **Not set up**
   instead of **Not found**.
 - When the server cannot be reached, Stream Deck keys say **Unreachable** without

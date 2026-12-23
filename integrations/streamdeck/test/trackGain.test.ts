@@ -90,7 +90,7 @@ describe("track gain dial: a read token", () => {
     await rt.pushTrackGain("d");
     await rt.touchTrackGain("d");
     expect(net.sent.length).toBe(before);
-    expect(dial.feedback.at(-1)!.value).toBe("Needs admin token");
+    expect(dial.feedback.at(-1)!.value).toBe("Admin only");
     expect(dial.alerts).toBe(3);
   });
 });

@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Connected",
   "streamdeck.auth.notPaired": "Not paired",
   "streamdeck.auth.needsAdmin": "Needs admin token",
+  "streamdeck.auth.adminOnly": "Admin only",
   "streamdeck.auth.refused": "Token refused",
   "streamdeck.auth.unreachable": "Unreachable",
   "streamdeck.auth.adminWarning": "This token can start and stop destinations. A read token is enough to show state.",

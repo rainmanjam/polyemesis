@@ -823,7 +823,7 @@ export class Runtime {
     const word = (key: StreamDeckKey) => ({ title, value: t(this.locale, key), indicator: 0 });
     let payload: { title: string; value: string; indicator: number };
     if (!this.client) payload = word("streamdeck.auth.notPaired");
-    else if (this.viewersError?.kind === "forbidden") payload = word("streamdeck.auth.needsAdmin");
+    else if (this.viewersError?.kind === "forbidden") payload = word("streamdeck.auth.adminOnly");
     else if (this.connectionError || !this.connection || this.viewersError || !this.viewersState) {
       const err = this.viewersError ?? this.connectionError;
       payload = word(err ? authKeyFor(err) : "streamdeck.auth.unreachable");
@@ -1523,10 +1523,10 @@ export class Runtime {
     else await this.paintFace(s, this.trackMuteFace(s));
   }
 
-  /** The admin gate for the gain dial: nothing is sent, and the strip says why. */
+  /** The admin gate for the gain dial: nothing is sent, and the strip says why, in the short words that fit it. */
   private async dialNeedsAdmin(s: Surface): Promise<boolean> {
     if (this.isAdmin) return true;
-    await this.noticeOnDial(s, t(this.locale, "streamdeck.auth.needsAdmin"));
+    await this.noticeOnDial(s, t(this.locale, "streamdeck.auth.adminOnly"));
     await s.showAlert();
     return false;
   }

@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "接続済み",
   "streamdeck.auth.notPaired": "未接続",
   "streamdeck.auth.needsAdmin": "管理者トークンが必要",
+  "streamdeck.auth.adminOnly": "管理者のみ",
   "streamdeck.auth.refused": "トークンが拒否されました",
   "streamdeck.auth.unreachable": "接続できません",
   "streamdeck.auth.adminWarning": "このトークンは配信先の開始と停止ができます。状態表示だけなら読み取り専用トークンで十分です。",

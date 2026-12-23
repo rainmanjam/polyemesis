@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Connesso",
   "streamdeck.auth.notPaired": "Non associato",
   "streamdeck.auth.needsAdmin": "Serve token admin",
+  "streamdeck.auth.adminOnly": "Solo admin",
   "streamdeck.auth.refused": "Token rifiutato",
   "streamdeck.auth.unreachable": "Non raggiungibile",
   "streamdeck.auth.adminWarning": "Questo token può avviare e fermare le destinazioni. Per vedere lo stato basta un token di lettura.",

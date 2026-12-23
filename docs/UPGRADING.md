@@ -252,6 +252,26 @@ switch it back on. The older binary's API rejects a request that sends the key
 > you are coming from 0.6.0 or earlier, the 0.7.0 note below — including its
 > **mandatory** remediation — is work you still have to do.
 
+### Upgrading to 0.19.0
+
+**Nothing to do on most hosts.** No default and no setting changes. The schema
+version stays 1, so a 0.18.4 binary opens a 0.19.0 database and going back needs
+no restore.
+
+**If you use the Stream Deck plugin, update both.** Update the Stream Deck app to
+7.6 or later first (it was 7.1), then install the plugin attached to this
+release and run this server version with it. On an older server, a stop
+pressed while **Go live** is still starting destinations is undone for the ones
+it had not reached.
+
+**API clients that call `POST /destinations/start-all`:** a destination stopped
+while the request is running now comes back as `skipped` instead of `started`.
+
+**If several proxies each add their own `X-Forwarded-For` line,** sign-in limits
+and the audit log now read all of them, so the recorded client address can
+change. Check that every proxy of yours is in
+`trustedProxies`.
+
 ### Upgrading to 0.18.4
 
 **Nothing to do on most hosts.** No default and no setting changes. The schema

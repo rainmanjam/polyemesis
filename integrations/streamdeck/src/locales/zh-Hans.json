@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "已连接",
   "streamdeck.auth.notPaired": "未配对",
   "streamdeck.auth.needsAdmin": "需要管理员令牌",
+  "streamdeck.auth.adminOnly": "仅限管理员",
   "streamdeck.auth.refused": "令牌被拒绝",
   "streamdeck.auth.unreachable": "无法连接",
   "streamdeck.auth.adminWarning": "此令牌可以启动和停止目标。仅查看状态时，读取令牌即可。",
