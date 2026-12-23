@@ -565,7 +565,6 @@
       ],
       "PropertyInspectorPath": "ui/pi.html",
       "Encoder": {
-        "Icon": "imgs/actions/viewers",
         "layout": "$B1"
       },
       "States": [

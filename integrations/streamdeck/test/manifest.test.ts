@@ -141,11 +141,6 @@ describe("manifest", () => {
     expect(Object.keys(dial.Encoder.TriggerDescription).sort()).toEqual(["Push", "Rotate", "Touch"]);
   });
 
-  it("gives the Viewers dial the plain glyph the other dials have, not its key tile", () => {
-    const viewers = manifest.Actions.find((a) => a.UUID.endsWith(".viewers")) as unknown as { Encoder: { Icon: string } };
-    expect(viewers.Encoder.Icon).toBe("imgs/actions/viewers");
-  });
-
   it("ships track mute as a key that paints its own faces, now that the server mutes live (I4)", () => {
     const mute = manifest.Actions.find((a) => a.UUID.endsWith(".track-mute"))!;
     expect(mute.Controllers).toEqual(["Keypad"]);

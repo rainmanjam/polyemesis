@@ -1,6 +1,8 @@
 // Which actions take a layout and its values. A dial's touch strip and the Stream Deck Neo's Infobar
 // both draw layouts; a key draws neither. Kept out of plugin.ts so the branch can be tested.
 
+import { readFileSync } from "node:fs";
+
 interface FeedbackAction {
   isDial(): boolean;
   isNeoInfobar(): boolean;
@@ -45,4 +47,15 @@ export async function sendLayout(a: FeedbackAction, path: string): Promise<void>
   if (a.isNeoInfobar()) {
     await (a as unknown as { setFeedbackLayout(p: string): Promise<void> }).setFeedbackLayout(path);
   }
+}
+
+/**
+ * The picture in a dial's circle in the Stream Deck app. The app takes it from the action's first state,
+ * not from the manifest's Encoder.Icon (seen in 8.0.0). For an action that is also a key, that is the key's
+ * tile with its glyph in a corner, so the plain glyph is sent instead.
+ */
+export async function sendDialIcon(a: { isDial(): boolean }, icon: string, folder = new URL("../", import.meta.url)): Promise<void> {
+  if (!a.isDial()) return;
+  const png = readFileSync(new URL(`${icon}@2x.png`, folder)).toString("base64");
+  await (a as unknown as { setImage(i: string): Promise<void> }).setImage(`data:image/png;base64,${png}`);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { emsOf, sendFeedback, sendLayout, valueSize } from "../src/feedback.js";
+import { emsOf, sendDialIcon, sendFeedback, sendLayout, valueSize } from "../src/feedback.js";
 
 // The adapter's half of the Infobar: a Neo action is neither a key nor a dial, and must still get its
 // layout and its feedback. plugin.ts connects on import, so the branch it takes lives in feedback.ts.
@@ -65,5 +65,21 @@ describe("a dial's value", () => {
       }
     }
     expect(cut).toEqual([]);
+  });
+});
+
+describe("a dial's picture in the app", () => {
+  const plugin = new URL("../com.polyemesis.streamdeck.sdPlugin/", import.meta.url);
+  const sent = async (dial: boolean) => {
+    const images: string[] = [];
+    const a = { isDial: () => dial, setImage: async (i: string) => void images.push(i) };
+    await sendDialIcon(a, "imgs/actions/viewers", plugin);
+    return images;
+  };
+
+  it("is the plain glyph for Viewers, and a Viewers key keeps its own face", async () => {
+    const glyph = readFileSync(new URL("imgs/actions/viewers@2x.png", plugin)).toString("base64");
+    expect(await sent(true)).toEqual([`data:image/png;base64,${glyph}`]);
+    expect(await sent(false)).toEqual([]);
   });
 });

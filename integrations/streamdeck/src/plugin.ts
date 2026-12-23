@@ -15,7 +15,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { ApiError, PolyemesisClient } from "./api.js";
-import { sendFeedback, sendLayout } from "./feedback.js";
+import { sendDialIcon, sendFeedback, sendLayout } from "./feedback.js";
 import { ConfigError, keySettings, type GlobalSettings, type KeySettings } from "./config.js";
 import { localeFor } from "./i18n.js";
 import { imagePainter } from "./keyImage.js";
@@ -114,6 +114,8 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
 function register(a: Action<JsonObject>, kind: SurfaceKind, raw: Record<string, unknown>): void {
   rt().remove(a.id);
   rt().appear(surfaceFor(a, kind, keySettings(raw)));
+  // A missing picture must not cost the dial its reading.
+  if (kind === "viewers") sendDialIcon(a, "imgs/actions/viewers").catch(() => undefined);
 }
 
 /**
