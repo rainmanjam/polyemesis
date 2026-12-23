@@ -25,3 +25,9 @@ byte-identical.
 Re-run it after changing a font file in `web/public/fonts/` or upgrading Playwright
 as well: `node scripts/build-og.mjs --check` compares card data and the template only,
 so it cannot see either. Uploading the file in GitHub's settings is a manual step.
+
+## The demo at the top of the README
+
+`readme-demo.gif` is cut from `web/public/media/tour.mp4`: 24.5 to 28.5, 33 to 43,
+48 to 54 and 62 to 74.4 seconds, at 1.8 times the speed, 880 pixels wide and 10
+frames a second, with the last frame held. Cut it again when the tour video changes.
