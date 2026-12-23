@@ -14,6 +14,7 @@ its first tagged release.
   destinations are live, and the most serious problem or the viewer total.
 - The Stream Deck plugin comes with a starter layout for the 15-key Stream Deck,
   the Stream Deck + and the Neo. Installing it does not switch your deck to it.
+  The app offers it on a first install, not on an update.
 - A destination that fails is now announced on every page of the console, with
   a mark on the browser tab. A sound and a browser notification can be turned on
   under Automation → Alerts; both are off to start with.
@@ -59,6 +60,8 @@ its first tagged release.
   attempt, until video or audio is really moving, as the console does.
 - A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
   failure is unknown. The line is in the key's settings.
+- Words on the Stream Deck + touch strip, such as **Not paired**, are no longer
+  cut off.
 - When the server cannot be reached, Stream Deck keys say **Unreachable** without
   the network error's text.
 - The Stream Deck track gain dial no longer loses a click after a level has been

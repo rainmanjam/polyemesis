@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sendFeedback, sendLayout } from "../src/feedback.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { emsOf, sendFeedback, sendLayout, valueSize } from "../src/feedback.js";
 
 // The adapter's half of the Infobar: a Neo action is neither a key nor a dial, and must still get its
 // layout and its feedback. plugin.ts connects on import, so the branch it takes lives in feedback.ts.
@@ -31,5 +32,38 @@ describe("plugin adapter feedback", () => {
     const key = action("key");
     await sendFeedback(key.a, { value: 1 });
     expect(key.calls).toEqual([]);
+  });
+});
+
+describe("a dial's value", () => {
+  const sizeOf = async (value: string) => {
+    const dial = action("dial");
+    await sendFeedback(dial.a, { title: "Mic", value, indicator: 0 });
+    return (dial.calls[0] as { value: { value: string; font: { size: number } } }).value;
+  };
+
+  it("draws a level at the layout's own size, and a word that is too long for it smaller, uncut", async () => {
+    expect(await sizeOf("+3.0 dB")).toEqual({ value: "+3.0 dB", font: { size: 24, weight: 600 } });
+    const word = await sizeOf("Not paired");
+    expect(word.value).toBe("Not paired");
+    expect(word.font.size).toBeLessThan(24);
+    expect(word.font.size).toBeGreaterThanOrEqual(16);
+  });
+
+  it("fits every word a dial can show, in every language", () => {
+    const dir = new URL("../src/locales/", import.meta.url);
+    const shown = [
+      "streamdeck.auth.notPaired", "streamdeck.auth.needsAdmin", "streamdeck.auth.refused", "streamdeck.auth.unreachable",
+      "streamdeck.meter.noFeed", "streamdeck.mute.unavailable", "streamdeck.mute.noTrack", "streamdeck.gain.matrix",
+    ];
+    const cut: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const words = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as Record<string, string>;
+      for (const key of shown) {
+        expect(words[key], `${file} ${key}`).toBeTruthy();
+        if (emsOf(words[key]!) * valueSize(words[key]!) > 108) cut.push(`${file} ${words[key]}`);
+      }
+    }
+    expect(cut).toEqual([]);
   });
 });

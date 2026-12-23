@@ -119,8 +119,11 @@ for an install with a publicly trusted certificate.
 ## Starter layout
 
 The plugin comes with one ready-made page for the 15-key Stream Deck, the
-Stream Deck + and the Stream Deck Neo. The Stream Deck app offers it when you
-install the plugin. It does not switch your deck to it, so installing never
+Stream Deck + and the Stream Deck Neo. The Stream Deck app offers it the first
+time you install the plugin, and not when you update from a version without it.
+After an update, remove the plugin in the app's settings and install it again;
+note your server address, your token and your polyemesis keys first, because
+removing the plugin can clear them. It does not switch your deck to it, so installing never
 changes what is on a deck during a show: pick the **Polyemesis** profile
 yourself when you want it.
 
