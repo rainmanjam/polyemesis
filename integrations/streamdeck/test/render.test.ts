@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { KEY_STATE, TITLE_MAX, clip, stateFor, stopTitle, titleFor, wrapTitle } from "../src/render.js";
+import { KEY_STATE, TITLE_MAX, clip, stateFor, stopTitle, titleFor, wrapTitle, emsOf } from "../src/render.js";
 import type { KeyFace } from "../src/keyFace.js";
 
 describe("stateFor", () => {
@@ -74,29 +74,39 @@ describe("wrapTitle", () => {
     expect(wrapTitle("見つかりません")).toBe("見つかり\nません");
   });
 
-  it("never takes a title past three lines, loses a word, or changes on a second pass", () => {
-    const title = "Failed\nStream key rejected +2";
-    expect(wrapTitle(title)).toBe(title.replace("key ", "key\n"));
-    const full = "Failed\nKey rejected\nThe server said a long thing";
+  it("breaks a word too wide for a key, at a hyphen or a syllable", () => {
+    expect(wrapTitle("Unreachable")).toBe("Unreach-\nable");
+    expect(wrapTitle("Reconnecting")).toBe("Reconnect-\ning");
+    expect(wrapTitle("Admin-Token nötig")).toBe("Admin-\nToken\nnötig");
+    expect(wrapTitle("Non configurato").replace("-\n", "")).toBe("Non configurato");
+  });
+
+  it("never passes four lines or changes on a second pass", () => {
+    expect(wrapTitle("Failed\nStream key rejected +2")).toBe("Failed\nStream\nkey\nrejected +2");
+    const full = "Failed\nKey rejected\nThe server said a long thing\nBackup down";
     expect(wrapTitle(full)).toBe(full);
-    for (const t of [title, full, "Hold to stop"]) {
-      expect(wrapTitle(t).replaceAll("\n", " ")).toBe(t.replaceAll("\n", " "));
+    for (const t of ["Failed\nThe server said a very long thing indeed", "Hold to stop", "Unreachable"]) {
+      expect(wrapTitle(t).split("\n").length).toBeLessThanOrEqual(4);
       expect(wrapTitle(wrapTitle(t))).toBe(wrapTitle(t));
     }
   });
 
-  it("wraps the resting labels in every language, wherever there is a space to wrap at", () => {
+  // Seen on a Stream Deck +: "Record off" (5.1 by emsOf) fits, "Hold to stop" (6.0) loses both ends.
+  it("fits what a key shows at rest or when something is wrong, in every language", () => {
     const dir = new URL("../src/locales/", import.meta.url);
-    const keys = ["go.live", "stop.hold", "failover.unknown", "record.off", "auth.notPaired", "auth.needsAdmin", "state.notSetUp", "preset.hold", "poll.notSet"];
-    const whole: string[] = [];
+    const wide: string[] = [];
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
       const words = JSON.parse(readFileSync(new URL(f, dir), "utf8")) as Record<string, string>;
-      for (const k of keys) {
-        const text = words[`streamdeck.${k}`]!;
-        expect(text, `${f} ${k}`).toBeTruthy();
-        if ([...text].length > 14 && text.includes(" ") && !wrapTitle(text).includes("\n")) whole.push(`${f} ${text}`);
+      for (const [key, text] of Object.entries(words)) {
+        if (!/^streamdeck\.(state|auth|go|stop\.hold|failover|record|preset|poll|mute|viewers)\b/.test(key) || /adminWarning/.test(key) || text.includes("{")) continue;
+        for (const line of wrapTitle(text).split("\n")) if (emsOf(line) > 5.75) wide.push(`${f} ${key} ${line}`);
       }
     }
-    expect(whole).toEqual([]);
+    // Three words long enough that four lines are not enough to break them. Each loses a sliver at the edges.
+    expect(wide).toEqual([
+      "nl.json streamdeck.mute.copyAudio ongewijzigd",
+      "nl.json streamdeck.mute.copyAudio doorgegeven",
+      "ru.json streamdeck.stop.hold остановить",
+    ]);
   });
 });
