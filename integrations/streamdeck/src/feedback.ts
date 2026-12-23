@@ -2,6 +2,7 @@
 // both draw layouts; a key draws neither. Kept out of plugin.ts so the branch can be tested.
 
 import { readFileSync } from "node:fs";
+import { emsOf } from "./render.js";
 
 interface FeedbackAction {
   isDial(): boolean;
@@ -15,19 +16,6 @@ const VALUE_SIZE = 24;
 const VALUE_SMALLEST = 8;
 /** The app's own font may run a little wider than the estimate. */
 const MARGIN = 0.95;
-
-/** About how many ems a string takes in the strip's bold type. Rounded up: too small still reads. */
-export function emsOf(s: string): number {
-  let ems = 0;
-  for (const c of s) {
-    if (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/.test(c)) ems += 1;
-    else if (/[ijlItfr .,:;·'|!()-]/.test(c)) ems += 0.35;
-    else if (/[MWmwМШЩЖЮшщжюмы]/.test(c)) ems += 0.88;
-    else if (/\p{Lu}/u.test(c)) ems += 0.72;
-    else ems += 0.59;
-  }
-  return ems;
-}
 
 export function valueSize(s: string): number {
   return Math.max(VALUE_SMALLEST, Math.min(VALUE_SIZE, Math.floor((VALUE_WIDTH * MARGIN) / emsOf(s))));

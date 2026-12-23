@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { emsOf, sendDialIcon, sendFeedback, sendLayout, valueSize } from "../src/feedback.js";
+import { sendDialIcon, sendFeedback, sendLayout, valueSize } from "../src/feedback.js";
+import { emsOf } from "../src/render.js";
 
 // The adapter's half of the Infobar: a Neo action is neither a key nor a dial, and must still get its
 // layout and its feedback. plugin.ts connects on import, so the branch it takes lives in feedback.ts.
@@ -54,7 +55,7 @@ describe("a dial's value", () => {
     const dir = new URL("../src/locales/", import.meta.url);
     const shown = [
       "streamdeck.auth.notPaired", "streamdeck.auth.needsAdmin", "streamdeck.auth.refused", "streamdeck.auth.unreachable",
-      "streamdeck.meter.noFeed", "streamdeck.mute.unavailable", "streamdeck.mute.noTrack", "streamdeck.gain.matrix",
+      "streamdeck.meter.noFeed", "streamdeck.mute.unavailable", "streamdeck.mute.noTrack", "streamdeck.gain.matrix", "streamdeck.state.notSetUp", "streamdeck.state.missing",
     ];
     const cut: string[] = [];
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {

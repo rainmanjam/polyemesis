@@ -9,6 +9,7 @@
   "streamdeck.state.held": "Retido",
   "streamdeck.state.otherProgramme": "Outro programa",
   "streamdeck.state.missing": "Não encontrado",
+  "streamdeck.state.notSetUp": "Não configurado",
   "streamdeck.reason.key_rejected": "Chave recusada",
   "streamdeck.reason.platform_not_ready": "Não está pronta",
   "streamdeck.reason.dns": "Falha de DNS",

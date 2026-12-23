@@ -9,6 +9,7 @@
   "streamdeck.state.held": "保留",
   "streamdeck.state.otherProgramme": "別の番組",
   "streamdeck.state.missing": "見つかりません",
+  "streamdeck.state.notSetUp": "未設定",
   "streamdeck.reason.key_rejected": "キー拒否",
   "streamdeck.reason.platform_not_ready": "準備未完了",
   "streamdeck.reason.dns": "DNS 失敗",

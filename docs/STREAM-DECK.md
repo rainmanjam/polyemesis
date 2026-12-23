@@ -288,7 +288,7 @@ none. No platform logo or icon is drawn. The state and its reason are the lines
 below. A long name is shrunk, then cut with an ellipsis. When the state needs
 four lines, the platform's name is left off and the destination's name is drawn
 smaller; with five there is no room for either. The words are shown only while
-the key shows that destination's own state: **Not found**, **Other
+the key shows that destination's own state: **Not set up**, **Not found**, **Other
 programme**, an unreachable install and the **Needs admin token** padlock show
 the plain face. There is no need to type a title on the key.
 
@@ -305,6 +305,7 @@ the plain face. There is no need to type a title on the key.
 | Off | Not running |
 | Stop warning | The last stop timed out and the process was killed without being seen to exit, so it may still have been publishing; the detail says why |
 | Backup down | The destination's redundant feed is not running |
+| Not set up | No destination is chosen for the key yet |
 | Not found | The destination ID names nothing on this install |
 | Other programme | The destination belongs to a programme other than the key's |
 
@@ -424,6 +425,7 @@ judge freshness itself. It draws what `feed` says: `none` before any reading,
 | **Unreachable**, and Test connection adds "the server's certificate is not trusted; paste the install's CA" | The install's certificate is signed by a CA the plugin does not trust | Paste the install's CA, as in [A self-signed certificate](#a-self-signed-certificate) |
 | **Needs admin token** (a padlock, on violet) | The key changes something and the token is `read` | Pair with an admin token, or keep the read token and use the key for state only |
 | "Use https:// for the server" | A plain `http://` address for a host other than this machine | Use the install's `https://` address |
+| **Not set up** on a key or dial | Its destination, track or preset has not been chosen | Click it in the Stream Deck app and choose one |
 | **Not found** or **Other programme** on a Destination key | The Destination ID or Programme ID does not match the install | Correct the IDs in the key's settings |
 | **Reconnect account** on a Destination key | The destination's connected account has expired, or its token refresh keeps failing | Reconnect the account in Settings → Platforms. The key clears within about 15 seconds |
 | **+N** after a Destination key's line | The destination has N more issues than the one shown | Open the key's settings: **Current issues** lists them all |

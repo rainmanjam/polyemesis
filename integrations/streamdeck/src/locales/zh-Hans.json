@@ -9,6 +9,7 @@
   "streamdeck.state.held": "已暂停",
   "streamdeck.state.otherProgramme": "其他节目",
   "streamdeck.state.missing": "未找到",
+  "streamdeck.state.notSetUp": "未设置",
   "streamdeck.reason.key_rejected": "密钥被拒",
   "streamdeck.reason.platform_not_ready": "未就绪",
   "streamdeck.reason.dns": "DNS 失败",

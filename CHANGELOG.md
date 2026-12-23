@@ -61,7 +61,9 @@ its first tagged release.
 - A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
   failure is unknown. The line is in the key's settings.
 - Words on the Stream Deck + touch strip, such as **Not paired**, are no longer
-  cut off.
+  cut off, and long labels on Stream Deck keys, such as **Hold to stop**, wrap.
+- A Stream Deck key or dial with nothing chosen for it says **Not set up**
+  instead of **Not found**.
 - When the server cannot be reached, Stream Deck keys say **Unreachable** without
   the network error's text.
 - The Stream Deck track gain dial no longer loses a click after a level has been

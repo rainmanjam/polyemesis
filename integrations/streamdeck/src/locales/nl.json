@@ -9,6 +9,7 @@
   "streamdeck.state.held": "In wacht",
   "streamdeck.state.otherProgramme": "Ander programma",
   "streamdeck.state.missing": "Niet gevonden",
+  "streamdeck.state.notSetUp": "Niet ingesteld",
   "streamdeck.reason.key_rejected": "Sleutel geweigerd",
   "streamdeck.reason.platform_not_ready": "Niet gereed",
   "streamdeck.reason.dns": "DNS mislukt",

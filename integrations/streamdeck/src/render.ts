@@ -32,6 +32,67 @@ export function clip(text: string, max = TITLE_MAX): string {
   return chars.length <= max ? chars.join("") : `${chars.slice(0, max - 1).join("")}…`;
 }
 
+/** About how many ems a string takes in the deck's bold type. Rounded up: too small still reads. */
+export function emsOf(s: string): number {
+  let ems = 0;
+  for (const c of s) {
+    if (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/.test(c)) ems += 1;
+    else if (/[ijlItfr .,:;·'|!()-]/.test(c)) ems += 0.35;
+    else if (/[MWmwМШЩЖЮшщжюмы]/.test(c)) ems += 0.88;
+    else if (/\p{Lu}/u.test(c)) ems += 0.72;
+    else ems += 0.59;
+  }
+  return ems;
+}
+
+/** The width of a key in ems of its title: "Record off" just fits, "Hold to stop" loses both ends. */
+const KEY_EMS = 5.3;
+/** With more lines than this, the title covers a destination's platform line. */
+const WRAP_LINES = 3;
+
+/** Words joined into lines no wider than `ems`, a wider word on a line of its own. */
+function fill(words: string[], ems: number): string[] {
+  const out: string[] = [];
+  for (const word of words) {
+    const last = out.at(-1);
+    if (last !== undefined && emsOf(`${last} ${word}`) <= ems) out[out.length - 1] = `${last} ${word}`;
+    else out.push(word);
+  }
+  return out;
+}
+
+/**
+ * One line in at most `most` pieces: at spaces, or halved where the script has none. Words that need
+ * more pieces than that share the ones there are, so the least possible runs off the key.
+ */
+function wrapLine(line: string, most: number): string[] {
+  if (most < 2 || emsOf(line) <= KEY_EMS) return [line];
+  const words = line.split(" ");
+  if (words.length === 1) {
+    if (!/[\u3040-\u30FF\u4E00-\u9FFF]/.test(line)) return [line];
+    const chars = [...line];
+    const half = Math.ceil(chars.length / 2);
+    return [chars.slice(0, half).join(""), chars.slice(half).join("")];
+  }
+  let ems = KEY_EMS;
+  let pieces = fill(words, ems);
+  while (pieces.length > most) pieces = fill(words, (ems += 0.25));
+  return pieces;
+}
+
+/** A key's title, its long lines wrapped from the top while there is room. The app itself never wraps. */
+export function wrapTitle(title: string): string {
+  const lines = title.split("\n");
+  let room = WRAP_LINES - lines.length;
+  return lines
+    .flatMap((line) => {
+      const pieces = wrapLine(line, room + 1);
+      room -= pieces.length - 1;
+      return pieces;
+    })
+    .join("\n");
+}
+
 /**
  * The text under a destination key: its state, the classified cause, then the server's words, clipped.
  * With more than one issue open, " +N" ends the reason line (or the label, when there is none), and the

@@ -18,6 +18,7 @@ import { ApiError, PolyemesisClient } from "./api.js";
 import { sendDialIcon, sendFeedback, sendLayout } from "./feedback.js";
 import { ConfigError, keySettings, type GlobalSettings, type KeySettings } from "./config.js";
 import { localeFor } from "./i18n.js";
+import { wrapTitle } from "./render.js";
 import { imagePainter } from "./keyImage.js";
 import type { StreamDeckKey } from "./keys.js";
 import { Runtime, authKeyFor, clientFor, destinationChoices, type DestinationChoice, type Surface, type SurfaceKind } from "./runtime.js";
@@ -89,7 +90,7 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
       await images.paint(image);
     },
     async setTitle(title) {
-      if (a.isKey()) await a.setTitle(title);
+      if (a.isKey()) await a.setTitle(wrapTitle(title));
     },
     async showAlert() {
       if (a.isKey() || a.isDial()) await a.showAlert();

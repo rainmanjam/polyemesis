@@ -19,7 +19,7 @@ import type {
   TrackLevelResult,
   ViewersLive,
 } from "./model.js";
-import { clip, inspectorLines, KEY_STATE, stateFor, stopTitle, titleFor } from "./render.js";
+import { clip, inspectorLines, KEY_STATE, stateFor, stopTitle, titleFor, wrapTitle } from "./render.js";
 import { barFor, formatDb, gainForDb, gainToDb, stepDb } from "./trackLevel.js";
 import { nodeTransport } from "./transport.js";
 import { STATUS_LAYOUT, statusFeedback, statusNotice, type StatusFeedback } from "./status.js";
@@ -669,7 +669,7 @@ export class Runtime {
   private programmeFace(s: Surface, payload: StatusPayload): KeyFace {
     switch (s.kind) {
       case "destination": {
-        if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+        if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
         const dest = payload.destinations?.find((d) => d.id === s.settings.destinationId);
         return faceOfDestination(payload, dest, s.settings.sourceId);
       }
@@ -694,7 +694,7 @@ export class Runtime {
    * the key were the destination.
    */
   private stopOneFace(s: Surface, payload: StatusPayload): KeyFace {
-    if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+    if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
     const dest = payload.destinations?.find((d) => d.id === s.settings.destinationId);
     if (!dest) return { tone: "unbound", label: "streamdeck.state.missing" };
     if (s.settings.sourceId !== undefined && dest.sourceId !== s.settings.sourceId) {
@@ -858,7 +858,7 @@ export class Runtime {
   /** The preset key: unbound, no ingest after a refused apply, needs admin, or ready to hold. */
   private presetFace(s: Surface): KeyFace {
     const presetId = s.settings.presetId;
-    if (presetId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+    if (presetId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
     if (this.presetRefused.has(s.id)) return { tone: "error", label: "streamdeck.preset.noIngest" };
     const face = this.adminGated("streamdeck.preset.hold");
     return face.tone === "idle" ? { ...face, detail: this.presetNames?.get(presetId) ?? presetId } : face;
@@ -870,7 +870,7 @@ export class Runtime {
    */
   private trackTarget(s: Surface, levels: Map<number, DestinationLevels>): TrackTarget {
     const { destinationId, track, sourceId } = s.settings;
-    if (destinationId === undefined || track === undefined) return { face: { tone: "unbound", label: "streamdeck.state.missing" } };
+    if (destinationId === undefined || track === undefined) return { face: { tone: "unbound", label: "streamdeck.state.notSetUp" } };
     const dest = levels.get(destinationId);
     if (!dest) return { face: { tone: "unbound", label: "streamdeck.state.missing" } };
     // The same rule the destination key uses: a key bound to programme A never acts on a row of B.
@@ -983,7 +983,7 @@ export class Runtime {
     if (s.kind === "destination") {
       // The destination's name (and its platform's, in words) is drawn into the image; a face that is not about a
       // destination (missing, other programme, unreachable) goes back to the manifest's tile.
-      await s.setImage?.(face.mark ? destinationImage(face.tone, face.mark, title.split("\n").length) : undefined);
+      await s.setImage?.(face.mark ? destinationImage(face.tone, face.mark, wrapTitle(title).split("\n").length) : undefined);
     }
     await s.setTitle(title);
     if (s.kind === "destination") await this.sendIssues(s, inspectorLines(face, this.locale));
@@ -1107,7 +1107,7 @@ export class Runtime {
     const destinationId = s.settings.destinationId;
     const owned = destinationId !== undefined && this.ownsDestination(s, destinationId);
     if (destinationId === undefined || !owned) {
-      await s.setTitle(t(this.locale, "streamdeck.state.missing"));
+      await s.setTitle(t(this.locale, destinationId === undefined ? "streamdeck.state.notSetUp" : "streamdeck.state.missing"));
       await s.showAlert();
       return;
     }
@@ -1265,7 +1265,7 @@ export class Runtime {
     if (!(await this.requireAdmin(s))) return;
     const presetId = s.settings.presetId;
     if (presetId === undefined) {
-      await s.setTitle(t(this.locale, "streamdeck.state.missing"));
+      await s.setTitle(t(this.locale, "streamdeck.state.notSetUp"));
       await s.showAlert();
       return;
     }

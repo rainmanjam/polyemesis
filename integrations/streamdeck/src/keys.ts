@@ -13,6 +13,7 @@ export const STREAM_DECK_KEYS = [
   "streamdeck.state.held",
   "streamdeck.state.otherProgramme",
   "streamdeck.state.missing",
+  "streamdeck.state.notSetUp",
   "streamdeck.state.buffering",
   "streamdeck.state.draining",
   "streamdeck.delay.marker",

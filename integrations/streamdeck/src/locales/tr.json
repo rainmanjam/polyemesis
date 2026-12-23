@@ -9,6 +9,7 @@
   "streamdeck.state.held": "Beklemede",
   "streamdeck.state.otherProgramme": "Başka program",
   "streamdeck.state.missing": "Bulunamadı",
+  "streamdeck.state.notSetUp": "Ayarlanmadı",
   "streamdeck.reason.key_rejected": "Anahtar reddedildi",
   "streamdeck.reason.platform_not_ready": "Hazır değil",
   "streamdeck.reason.dns": "DNS hatası",

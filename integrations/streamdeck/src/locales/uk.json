@@ -9,6 +9,7 @@
   "streamdeck.state.held": "Утримується",
   "streamdeck.state.otherProgramme": "Інша програма",
   "streamdeck.state.missing": "Не знайдено",
+  "streamdeck.state.notSetUp": "Не налаштовано",
   "streamdeck.reason.key_rejected": "Ключ відхилено",
   "streamdeck.reason.platform_not_ready": "Не готово",
   "streamdeck.reason.dns": "Збій DNS",
