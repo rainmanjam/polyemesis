@@ -4,6 +4,7 @@
 // translation fails the build instead of shipping English.
 export const STREAM_DECK_KEYS = [
   "streamdeck.state.live",
+  "streamdeck.status.liveOf",
   "streamdeck.state.stalled",
   "streamdeck.state.starting",
   "streamdeck.state.reconnecting",
@@ -12,6 +13,7 @@ export const STREAM_DECK_KEYS = [
   "streamdeck.state.held",
   "streamdeck.state.otherProgramme",
   "streamdeck.state.missing",
+  "streamdeck.state.notSetUp",
   "streamdeck.state.buffering",
   "streamdeck.state.draining",
   "streamdeck.delay.marker",

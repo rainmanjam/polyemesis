@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "In onda",
+  "streamdeck.status.liveOf": "{live} di {on} in onda",
   "streamdeck.state.stalled": "Bloccato",
   "streamdeck.state.starting": "Avvio",
   "streamdeck.state.reconnecting": "Riconnessione",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "In attesa",
   "streamdeck.state.otherProgramme": "Altro programma",
   "streamdeck.state.missing": "Non trovato",
+  "streamdeck.state.notSetUp": "Non configurato",
   "streamdeck.reason.key_rejected": "Chiave rifiutata",
   "streamdeck.reason.platform_not_ready": "Non pronta",
   "streamdeck.reason.dns": "DNS non riuscito",

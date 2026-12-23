@@ -385,3 +385,40 @@ describe("inspector broadcast delay fields", () => {
     expect(settingsSent(sent).at(-1)).toEqual({ sourceId: 7, destinationId: 5, dumpSeconds: "20" });
   });
 });
+
+// Stream Deck 8.0.0 drops a message whose context is the key's ("Received messageType 'sendToPlugin' from the
+// wrong context"): the inspector speaks as itself, by the id it registered with, and names the action beside it.
+// Elgato's own browser library does the same.
+describe("what the inspector sends", () => {
+  it.each(["destination", "stop-destination", "delay-dump", "preset", "poll", "track-mute", "viewers"])(
+    "%s: every message carries the inspector's own id, and a key's messages its action",
+    (short) => {
+      const action = `com.polyemesis.streamdeck.${short}`;
+      const { els, sent, receive, change } = loadInspector(action);
+      receive("didReceiveSettings", { settings: {} });
+      change("destinationId");
+      change("presetId");
+      change("url");
+      els.test!.listeners.click!.forEach((fn) => fn());
+      const [register, ...rest] = sent as { event: string; context?: string; action?: string }[];
+      expect(register!.event).toBe("registerPropertyInspector");
+      expect(new Set(rest.map((m) => m.event))).toEqual(
+        new Set(["getGlobalSettings", "getSettings", "setGlobalSettings", "setSettings", "sendToPlugin"]),
+      );
+      for (const m of rest) {
+        expect(m.context, m.event).toBe("plugin-uuid");
+        if (!m.event.includes("Global")) expect(m.action, m.event).toBe(action);
+      }
+    },
+  );
+
+  it("shows the connection test's answer, and lets it be run again", () => {
+    const { els, receive } = loadInspector("com.polyemesis.streamdeck.destination");
+    const button = els.test as unknown as { disabled?: boolean };
+    els.test!.listeners.click!.forEach((fn) => fn());
+    expect(button.disabled).toBe(true);
+    receive("sendToPropertyInspector", { type: "test", ok: true });
+    expect(button.disabled).toBe(false);
+    expect(els.result!.className).toBe("result ok");
+  });
+});

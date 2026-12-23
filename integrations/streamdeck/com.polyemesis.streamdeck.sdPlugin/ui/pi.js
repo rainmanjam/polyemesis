@@ -4,8 +4,8 @@
 (function () {
   let socket;
   let actionType;
-  let actionContext;
-  let pluginUUID;
+  // The id Stream Deck gave this inspector. Every message carries it: the app drops one sent with the key's.
+  let inspectorUUID;
   let strings = {};
   // The key's saved preset, and the install's list once it arrives. Kept apart because either can
   // arrive first, and the picker must show the SAVED choice, never silently the first preset.
@@ -57,7 +57,7 @@
   function saveGlobal() {
     send({
       event: "setGlobalSettings",
-      context: pluginUUID,
+      context: inspectorUUID,
       payload: { url: $("url").value, token: $("token").value, caPem: $("caPem").value },
     });
     flashSaved();
@@ -113,14 +113,14 @@
     if (isPollAction()) addPoll(payload);
     // The viewers key's platform; empty is the total, and saves nothing.
     if (isViewersAction() && $("viewersPlatform").value) payload.viewersPlatform = $("viewersPlatform").value;
-    send({ event: "setSettings", context: actionContext, payload });
+    send({ action: actionType, event: "setSettings", context: inspectorUUID, payload });
     flashSaved();
   }
 
   // The preset list comes from the plugin, which reads the SAVED pairing. Never from this page,
   // so a token typed but not yet saved cannot be what lists the presets.
   function requestPresets() {
-    send({ action: actionType, event: "sendToPlugin", context: actionContext, payload: { type: "presets" } });
+    send({ action: actionType, event: "sendToPlugin", context: inspectorUUID, payload: { type: "presets" } });
   }
 
   // The destinations come from the plugin, which reads the SAVED pairing, for the programme in the form.
@@ -128,7 +128,7 @@
     const source = Number($("sourceId").value);
     const payload = { type: "destinations" };
     if (Number.isSafeInteger(source) && source > 0) payload.sourceId = source;
-    send({ action: actionType, event: "sendToPlugin", context: actionContext, payload });
+    send({ action: actionType, event: "sendToPlugin", context: inspectorUUID, payload });
   }
 
   function showDestinations(payload) {
@@ -262,7 +262,7 @@
     send({
       action: actionType,
       event: "sendToPlugin",
-      context: actionContext,
+      context: inspectorUUID,
       payload: { type: "test", url, token, caPem: $("caPem").value },
     });
   }
@@ -317,9 +317,8 @@
     const action = JSON.parse(actionInfo);
     const registration = typeof info === "string" ? JSON.parse(info) : info || {};
     loadStrings(registration.application?.language);
-    pluginUUID = uuid;
+    inspectorUUID = uuid;
     actionType = action.action;
-    actionContext = action.context;
     $("block-destination").hidden =
       actionType !== "com.polyemesis.streamdeck.destination" && !isStopOneAction() && !isDumpAction();
     // The dump key's destination may be left empty: it then dumps every delayed destination of the programme.
@@ -338,11 +337,11 @@
     socket.onopen = function () {
       send({ event: registerEvent, uuid: uuid });
       send({ event: "getGlobalSettings", context: uuid });
-      send({ event: "getSettings", context: actionContext });
+      send({ action: actionType, event: "getSettings", context: inspectorUUID });
       if (!$("block-preset").hidden) requestPresets();
       // The list the key last painted; the plugin sends it again whenever it changes.
       if (!$("block-issues").hidden) {
-        send({ action: actionType, event: "sendToPlugin", context: actionContext, payload: { type: "issues" } });
+        send({ action: actionType, event: "sendToPlugin", context: inspectorUUID, payload: { type: "issues" } });
       }
     };
     socket.onmessage = onMessage;

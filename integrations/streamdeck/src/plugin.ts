@@ -15,8 +15,10 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { ApiError, PolyemesisClient } from "./api.js";
+import { sendDialIcon, sendFeedback, sendLayout } from "./feedback.js";
 import { ConfigError, keySettings, type GlobalSettings, type KeySettings } from "./config.js";
 import { localeFor } from "./i18n.js";
+import { wrapTitle } from "./render.js";
 import { imagePainter } from "./keyImage.js";
 import type { StreamDeckKey } from "./keys.js";
 import { Runtime, authKeyFor, clientFor, destinationChoices, type DestinationChoice, type Surface, type SurfaceKind } from "./runtime.js";
@@ -88,7 +90,7 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
       await images.paint(image);
     },
     async setTitle(title) {
-      if (a.isKey()) await a.setTitle(title);
+      if (a.isKey()) await a.setTitle(wrapTitle(title));
     },
     async showAlert() {
       if (a.isKey() || a.isDial()) await a.showAlert();
@@ -97,7 +99,10 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
       if (a.isKey()) await a.showOk();
     },
     async setFeedback(payload) {
-      if (a.isDial()) await a.setFeedback(payload);
+      await sendFeedback(a, payload);
+    },
+    async setLayout(path) {
+      await sendLayout(a, path);
     },
     async showIssues(lines) {
       // Only to this key's own inspector: the SDK sends to whichever inspector is open, and the list
@@ -109,7 +114,9 @@ function surfaceFor(a: Action<JsonObject>, kind: SurfaceKind, settings: KeySetti
 
 function register(a: Action<JsonObject>, kind: SurfaceKind, raw: Record<string, unknown>): void {
   rt().remove(a.id);
-  rt().add(surfaceFor(a, kind, keySettings(raw)));
+  rt().appear(surfaceFor(a, kind, keySettings(raw)));
+  // A missing picture must not cost the dial its reading.
+  if (kind === "viewers") sendDialIcon(a, "imgs/actions/viewers").catch(() => undefined);
 }
 
 /**
@@ -269,6 +276,12 @@ export class ViewersAction extends PolyAction {
   readonly kind = "viewers" as const;
 }
 
+/** The Stream Deck Neo's Infobar (src/status.ts). Display only: it takes no presses. */
+@action({ UUID: `${PLUGIN}.status` })
+export class StatusInfobar extends PolyAction {
+  readonly kind = "status" as const;
+}
+
 @action({ UUID: `${PLUGIN}.meter` })
 export class MeterDial extends PolyAction {
   readonly kind = "meter" as const;
@@ -300,6 +313,7 @@ streamDeck.actions.registerAction(new TrackMuteKey());
 streamDeck.actions.registerAction(new TrackGainDial());
 streamDeck.actions.registerAction(new MeterDial());
 streamDeck.actions.registerAction(new ViewersAction());
+streamDeck.actions.registerAction(new StatusInfobar());
 
 streamDeck.settings.onDidReceiveGlobalSettings((ev: DidReceiveGlobalSettingsEvent<JsonObject>) => {
   applyGlobals(ev.settings as Record<string, unknown>);

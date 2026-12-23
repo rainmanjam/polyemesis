@@ -32,6 +32,103 @@ export function clip(text: string, max = TITLE_MAX): string {
   return chars.length <= max ? chars.join("") : `${chars.slice(0, max - 1).join("")}…`;
 }
 
+/** About how many ems a string takes in the deck's bold type. Rounded up: too small still reads. */
+export function emsOf(s: string): number {
+  let ems = 0;
+  for (const c of s) {
+    if (/[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFF00-\uFF60]/.test(c)) ems += 1;
+    else if (/[ijlItfr .,:;·'|!()-]/.test(c)) ems += 0.35;
+    else if (/[MWmwМШЩЖЮшщжюмы]/.test(c)) ems += 0.88;
+    else if (/\p{Lu}/u.test(c)) ems += 0.72;
+    else ems += 0.59;
+  }
+  return ems;
+}
+
+/** The width of a key in ems of its title: "Record off" just fits, "Hold to stop" loses both ends. */
+const KEY_EMS = 5.3;
+/** The most lines the key's own drawing leaves room for (src/keyImage.ts sizesFor). */
+const WRAP_LINES = 4;
+
+/** A piece of a line, and what stands before it: a space, or nothing when it is the rest of a word. */
+interface Piece {
+  text: string;
+  before: " " | "";
+}
+
+/** Scripts that may break between any two characters. */
+const CJK = /[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7A3]/;
+/** Words made of parts break between them, which the rule below does not know. */
+const PARTS = new Map(Object.entries({ Unreachable: 7, Reconnecting: 9, unavailable: 7, programme: 3, Unvollständig: 6, eingerichtet: 3 }));
+/** A syllable's start: a consonant (or a pair written as one sound) with a vowel after it. */
+const SYLLABLE = /^(?:schr|sch|[bcdfgpt]r|[bcfgp]l|gn|ch|sh|th|ph|sz|cz|rz|[^\P{L}aeiouyàâãáäåąçéèêëęíìîïıóòôõöúùûüаеёиоуыэюяіїє'ьъй])[aeiouyàâãáäåąéèêëęíìîïıóòôõöúùûüаеёиоуыэюяіїє]/iu;
+
+/** Where a word too wide for a key may be broken, nearest the middle; undefined when nowhere is right. */
+function breakAt(word: string): number | undefined {
+  if (word.includes("{")) return undefined;
+  const own = PARTS.get(word);
+  if (own) return own;
+  const hyphen = word.indexOf("-") + 1;
+  if (hyphen > 1 && hyphen < word.length) return hyphen;
+  const middle = Math.ceil(word.length / 2);
+  if (CJK.test(word)) return Math.min(middle, 5);
+  let best: number | undefined;
+  for (let i = 3; i <= word.length - 3; i++) {
+    if (SYLLABLE.test(word.slice(i)) && (best === undefined || Math.abs(i - middle) < Math.abs(best - middle))) best = i;
+  }
+  return best;
+}
+
+function piecesOf(line: string): Piece[] {
+  const split = (word: string, before: Piece["before"]): Piece[] => {
+    const at = emsOf(word) > KEY_EMS ? breakAt(word) : undefined;
+    // Only a break that leaves both halves shorter, so this always ends.
+    if (at === undefined || !(at > 0 && at < word.length)) return [{ text: word, before }];
+    return [{ text: word.slice(0, at), before }, ...split(word.slice(at), "")];
+  };
+  return line.split(" ").flatMap((word) => split(word, " "));
+}
+
+/** Pieces joined into lines no wider than `ems`, a wider piece on a line of its own. */
+function fill(pieces: Piece[], ems: number): string[] {
+  const out: string[] = [];
+  pieces.forEach(({ text, before }, i) => {
+    const last = out.at(-1);
+    // A word's first piece must leave room for the hyphen it will end its line with.
+    const cut = pieces[i + 1]?.before === "" && !text.endsWith("-") && !CJK.test(text);
+    if (last !== undefined && emsOf(last + before + text + (cut ? "-" : "")) <= ems) {
+      out[out.length - 1] = last + before + text;
+      return;
+    }
+    if (last !== undefined && before === "" && !last.endsWith("-") && !CJK.test(last)) out[out.length - 1] = `${last}-`;
+    out.push(text);
+  });
+  return out;
+}
+
+/** One line in at most `most` lines. When that is too few, they share the excess evenly. */
+function wrapLine(line: string, most: number): string[] {
+  if (most < 2 || emsOf(line) <= KEY_EMS) return [line];
+  const pieces = piecesOf(line);
+  let ems = KEY_EMS;
+  let lines = fill(pieces, ems);
+  while (lines.length > most) lines = fill(pieces, (ems += 0.25));
+  return lines;
+}
+
+/** A key's title, its long lines wrapped from the top while there is room. The app itself never wraps. */
+export function wrapTitle(title: string): string {
+  const lines = title.split("\n");
+  let room = WRAP_LINES - lines.length;
+  return lines
+    .flatMap((line) => {
+      const pieces = wrapLine(line, room + 1);
+      room -= pieces.length - 1;
+      return pieces;
+    })
+    .join("\n");
+}
+
 /**
  * The text under a destination key: its state, the classified cause, then the server's words, clipped.
  * With more than one issue open, " +N" ends the reason line (or the label, when there is none), and the

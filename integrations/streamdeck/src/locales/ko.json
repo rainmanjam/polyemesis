@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "방송 중",
+  "streamdeck.status.liveOf": "{on}개 중 {live}개 방송 중",
   "streamdeck.state.stalled": "멈춤",
   "streamdeck.state.starting": "시작 중",
   "streamdeck.state.reconnecting": "재연결 중",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "보류",
   "streamdeck.state.otherProgramme": "다른 프로그램",
   "streamdeck.state.missing": "찾을 수 없음",
+  "streamdeck.state.notSetUp": "설정 안 됨",
   "streamdeck.reason.key_rejected": "키 거부됨",
   "streamdeck.reason.platform_not_ready": "준비 안 됨",
   "streamdeck.reason.dns": "DNS 실패",

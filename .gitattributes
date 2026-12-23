@@ -95,3 +95,6 @@ ui/src/lib/contract/** text eol=lf
 # an upgrade test that fails as "Open refused a v0.x database". Last match
 # wins, so this line overrides the directory rule for these files.
 internal/db/testdata/*.db binary
+
+# A starter layout is a zip.
+*.streamDeckProfile binary

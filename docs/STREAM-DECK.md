@@ -3,7 +3,7 @@
 polyemesis has a plugin for the Elgato Stream Deck. Its keys show what each
 destination is doing, start or stop destinations, and mute one track on one
 destination. On a Stream Deck+, dials show the audio meters and set a track's
-gain. It talks to the install over the
+gain. On a Stream Deck Neo, the Infobar can show how the stream is doing. It talks to the install over the
 [REST API](API.md) with a token you paste in, and it runs no media itself.
 
 The plugin's source, and the notes for working on it, are in
@@ -20,10 +20,12 @@ The plugin's source, and the notes for working on it, are in
 
 ## Requirements
 
-- **Stream Deck app 7.1 or later**, on macOS 12+ or Windows 10+. The plugin
+- **Stream Deck app 7.6 or later**, on macOS 12+ or Windows 10+. The plugin
   runs on the Node 24 runtime the app ships.
-- **A Stream Deck+** for the Meter and Track gain dials, and for Viewers on a dial. Every other
-  action is a key and works on any model.
+- **Which Stream Deck.** The keys work on the standard Stream Deck, the Mini, the XL and the
+  Neo. The Stream Deck+ and + XL have those keys and also dials, which the Meter and Track gain
+  actions, and Viewers on a dial, need. **Stream status** goes on the Neo's Infobar and nowhere
+  else. The Stream Deck Pedal has no screen, so nothing on it shows state.
 - **A polyemesis install from this release or later.** The plugin relies on
   `GET /api/v1/auth/connection`, `GET /api/v1/destinations/stop-impact`,
   `GET` and `POST /api/v1/recording`, the `feed` field on
@@ -114,6 +116,35 @@ for an install with a publicly trusted certificate.
 [TLS.md](TLS.md#trusting-the-self-signed-ca) covers the CA itself and
 [what trusting it grants](TLS.md#what-trusting-the-ca-grants).
 
+## Starter layout
+
+The plugin comes with a ready-made page for each Stream Deck of a fixed size,
+listed below. Stream Deck Mobile and Virtual Stream Deck have none, because you
+choose their size yourself: add the keys you want from the action list.
+
+The Stream Deck app offers it the first
+time you install the plugin, and not when you update from a version without it.
+After an update, remove the plugin in the app's settings and install it again;
+note your server address, your token and your polyemesis keys first, because
+removing the plugin can clear them. It does not switch your deck to it, so installing never
+changes what is on a deck during a show: pick the **Polyemesis** profile
+yourself when you want it.
+
+| Deck | Ready to use | Left for you to fill in |
+| --- | --- | --- |
+| Stream Deck (15 keys) | Viewers, Go live, Record, Stop all, Failover | five Destination keys (top row) |
+| Stream Deck Mini | Viewers, Go live, Record, Stop all, Failover | one Destination key |
+| Stream Deck XL | Viewers, Go live, Record, Stop all, Failover, Dump delay (every delayed destination) | eight Destination, four Mute track and four Routing preset keys, and a Chat poll key; the bottom row is empty |
+| Stream Deck + | Go live, Record, Stop all, Failover; Meter and Viewers dials | four Destination keys, two Track gain dials |
+| Stream Deck + XL | Viewers, Go live, Record, Stop all, Failover, Dump delay (every delayed destination); Meter and Viewers dials | nine Destination, four Mute track and four Routing preset keys, a Chat poll key, four Track gain dials; the bottom row is empty |
+| Stream Deck Neo | Viewers, Go live, Record, Stop all, Failover | three Destination keys; the Infobar is empty |
+| Stream Deck Pedal | none | three Mute track pedals |
+| Stream Deck Studio | Viewers, Go live, Record, Stop all, Failover | twelve Destination, four Mute track and four Routing preset keys, two Track gain dials |
+| Corsair Galleon 100 SD | Viewers, Go live, Record, Stop all, Failover; Meter dial | five Destination keys, one Track gain dial |
+
+The keys work once the plugin is [paired](#pairing). To fill in a blank key or
+dial, select it in the Stream Deck app and choose the destination or track.
+
 ## The keys
 
 A stop is a **hold**, because stopping a YouTube destination ends its broadcast
@@ -133,6 +164,7 @@ Every other key acts on a tap, except Routing preset, which is also a hold, and 
 | **Mute track** | Tap | Mutes or unmutes one track on one destination. See [Track mute and the gain dial](#track-mute-and-the-gain-dial). | Read to show; admin to switch |
 | **Chat poll** | Tap to start; hold to end | Starts the [chat poll](POLLS.md) set on the key: a question, 2 to 6 options (one per line) and a duration. While it runs the key shows **Poll on** with the votes so far and the time left, then **Counting** while the last votes are judged. Hold it to end the poll early. Install-wide, so it takes no programme. | Admin |
 | **Viewers** (key or dial) | — | The audience across every platform, or one platform's (YouTube, Twitch, Kick or the public player) chosen in the key's settings, from the install's [cross-platform analytics](API.md#cross-platform-analytics) (`GET /api/v1/analytics/live`). Shows **Off air** while no destination is running. A count a platform does not report shows **Not reported**, never 0; a total from a tick at which a platform failed shows **Partial** with the count of the rest. On a dial the strip shows the platform and its count. Install-wide, so it takes no programme. A read token shows **Needs admin token**: the route names the operator's connected channels, so it is admin-only. | Admin |
+| **Stream status** (Neo Infobar) | — | Display only, for the chosen programme, or every programme when **Programme ID** is blank. Line 1: how many destinations are live out of those switched on or still sending ("3 of 4 live"), or **Off** when none is. A destination airing its delay tail is counted but not live. Line 2: the most serious problem, named with its destination ("Kick: Key rejected"), judged as on the Destination key, so a failed or held destination comes before one that is reconnecting, and that before one that is starting. With no problem it shows the viewer total, worded as on Viewers. A long name is shortened; the cause is not. Shows **Not paired**, **Unreachable** or **Token refused** as the keys do. It never sends a change to the install. | Read; admin for the viewer total |
 | **Meter** (dial) | — | The loudest channel on the key's programme, read from `GET /api/v1/levels` five times a second. | Read |
 | **Track gain** (dial) | Turn, push, touch | One track's gain on one destination. See below. | Read to show; admin to change |
 
@@ -265,7 +297,7 @@ none. No platform logo or icon is drawn. The state and its reason are the lines
 below. A long name is shrunk, then cut with an ellipsis. When the state needs
 four lines, the platform's name is left off and the destination's name is drawn
 smaller; with five there is no room for either. The words are shown only while
-the key shows that destination's own state: **Not found**, **Other
+the key shows that destination's own state: **Not set up**, **Not found**, **Other
 programme**, an unreachable install and the **Needs admin token** padlock show
 the plain face. There is no need to type a title on the key.
 
@@ -282,6 +314,7 @@ the plain face. There is no need to type a title on the key.
 | Off | Not running |
 | Stop warning | The last stop timed out and the process was killed without being seen to exit, so it may still have been publishing; the detail says why |
 | Backup down | The destination's redundant feed is not running |
+| Not set up | No destination is chosen for the key yet |
 | Not found | The destination ID names nothing on this install |
 | Other programme | The destination belongs to a programme other than the key's |
 
@@ -401,6 +434,7 @@ judge freshness itself. It draws what `feed` says: `none` before any reading,
 | **Unreachable**, and Test connection adds "the server's certificate is not trusted; paste the install's CA" | The install's certificate is signed by a CA the plugin does not trust | Paste the install's CA, as in [A self-signed certificate](#a-self-signed-certificate) |
 | **Needs admin token** (a padlock, on violet) | The key changes something and the token is `read` | Pair with an admin token, or keep the read token and use the key for state only |
 | "Use https:// for the server" | A plain `http://` address for a host other than this machine | Use the install's `https://` address |
+| **Not set up** on a key or dial | Its destination, track or preset has not been chosen | Click it in the Stream Deck app, then enter the Destination ID, or choose the track or preset |
 | **Not found** or **Other programme** on a Destination key | The Destination ID or Programme ID does not match the install | Correct the IDs in the key's settings |
 | **Reconnect account** on a Destination key | The destination's connected account has expired, or its token refresh keeps failing | Reconnect the account in Settings → Platforms. The key clears within about 15 seconds |
 | **+N** after a Destination key's line | The destination has N more issues than the one shown | Open the key's settings: **Current issues** lists them all |

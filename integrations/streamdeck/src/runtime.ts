@@ -1,8 +1,8 @@
-import { ApiError, PolyemesisClient, type Transport } from "./api.js";
+import { ApiError, PolyemesisClient, type ApiErrorKind, type Transport } from "./api.js";
 import type { StreamDeckKey } from "./keys.js";
 import { ConfigError, dumpSecondsValid, parseServerUrl, requireToken, type GlobalSettings, type KeySettings } from "./config.js";
 import { t } from "./i18n.js";
-import { destinationFace, failoverFace, retryable, type KeyFace } from "./keyFace.js";
+import { faceOfDestination, failoverFace, retryable, type KeyFace } from "./keyFace.js";
 import { destinationImage } from "./keyImage.js";
 import { HoldToConfirm, type Scheduler } from "./holdToConfirm.js";
 import { meterFace } from "./levelsFeed.js";
@@ -19,9 +19,10 @@ import type {
   TrackLevelResult,
   ViewersLive,
 } from "./model.js";
-import { clip, inspectorLines, KEY_STATE, stateFor, stopTitle, titleFor } from "./render.js";
+import { clip, inspectorLines, KEY_STATE, stateFor, stopTitle, titleFor, wrapTitle } from "./render.js";
 import { barFor, formatDb, gainForDb, gainToDb, stepDb } from "./trackLevel.js";
 import { nodeTransport } from "./transport.js";
+import { STATUS_LAYOUT, statusFeedback, statusNotice, type StatusFeedback } from "./status.js";
 import { viewersFace, viewersFeedback } from "./viewers.js";
 
 // The plugin's brain. It owns pairing, the status cache, admin gating and what
@@ -48,7 +49,8 @@ export type SurfaceKind =
   | "poll"
   | "dump"
   /** The cross-platform viewer count (Wave 4 #4). A key and a dial: the same action on either. */
-  | "viewers";
+  | "viewers"
+  | "status";
 
 /**
  * Kinds that confirm by a held press. A stop ends broadcasts for good; a preset can restart destinations;
@@ -92,7 +94,9 @@ export interface Surface {
   setImage?(image: string | undefined): Promise<void>;
   showAlert(): Promise<void>;
   showOk(): Promise<void>;
-  setFeedback(payload: { title: string; value: string; indicator: number }): Promise<void>;
+  setFeedback(payload: Record<string, unknown>): Promise<void>;
+  /** Sets the Neo Infobar's layout. Optional: only the status surface has one, set from code. */
+  setLayout?(path: string): Promise<void>;
   /**
    * Hands the property inspector a destination key's current issues, one line each. Optional: only a
    * destination key has a list, and the adapter sends it only while that key's inspector is open.
@@ -237,6 +241,8 @@ export class Runtime {
   private pollError: ApiError | undefined;
   /** The audience sampler's last answer, read each tick while a viewers key or dial is on the deck. */
   private viewersState: ViewersLive | undefined;
+  /** Each Infobar's layout being set, which its first feedback waits for. */
+  private readonly layouts = new Map<string, Promise<void>>();
   private viewersError: ApiError | undefined;
   private recordingError: ApiError | undefined;
   /** Preset id to name, from the install's list. Undefined until a read succeeds. */
@@ -353,12 +359,23 @@ export class Runtime {
 
   add(surface: Surface): void {
     this.surfaces.set(surface.id, surface);
+    // On every appear, and before any feedback: paintStatus waits for it.
+    if (surface.kind === "status") {
+      const set = surface.setLayout?.(STATUS_LAYOUT).catch(() => undefined);
+      this.layouts.set(surface.id, set ?? Promise.resolve());
+    }
     if (HELD_KINDS.has(surface.kind)) {
       this.holds.set(
         surface.id,
         new HoldToConfirm(HOLD_MS, this.schedule, () => void this.confirmHeld(surface)),
       );
     }
+  }
+
+  /** A surface coming on screen. The Infobar has no picture of its own to start from, so it is read at once. */
+  appear(surface: Surface): void {
+    this.add(surface);
+    if (surface.kind === "status" && this.client) this.tick().catch(() => undefined); // gone again: the clock repaints
   }
 
   private hasKind(kind: SurfaceKind): boolean {
@@ -370,6 +387,7 @@ export class Runtime {
     this.holds.get(id)?.release();
     this.holds.delete(id);
     this.surfaces.delete(id);
+    this.layouts.delete(id);
     this.lastMeterPaint.delete(id);
     this.lastIssues.delete(id);
     this.flashes.get(id)?.();
@@ -404,7 +422,8 @@ export class Runtime {
       await this.refreshStatuses();
       if (this.hasKind("record")) await this.refreshRecording();
       if (this.hasKind("poll")) await this.refreshPoll();
-      if (this.hasKind("viewers")) await this.refreshViewers();
+      // The Infobar shows the same total, from the same read; a read token is not asked for it on its own.
+      if (this.hasKind("viewers") || (this.hasKind("status") && this.isAdmin)) await this.refreshViewers();
       if (this.hasKind("preset")) await this.loadPresetNames();
       if (LEVEL_KINDS.some((k) => this.hasKind(k))) await this.refreshLevels();
       await this.paintAll();
@@ -621,6 +640,10 @@ export class Runtime {
         await this.paintGainDial(s); // NOSONAR typescript:S9382: key writes go one at a time to the one device, in surface order
         continue;
       }
+      if (s.kind === "status") {
+        await this.paintStatus(s); // NOSONAR typescript:S9382: key writes go one at a time to the one device, in surface order
+        continue;
+      }
       if (s.kind === "viewers") await this.paintViewersDial(s); // NOSONAR typescript:S9382: key writes go one at a time to the one device, in surface order
       await this.paintFace(s, this.faceFor(s)); // NOSONAR typescript:S9382: key writes go one at a time to the one device, in surface order
     }
@@ -646,17 +669,9 @@ export class Runtime {
   private programmeFace(s: Surface, payload: StatusPayload): KeyFace {
     switch (s.kind) {
       case "destination": {
-        if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+        if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
         const dest = payload.destinations?.find((d) => d.id === s.settings.destinationId);
-        // The payload's failover is source.id's: placed on a destination only when it is that programme's.
-        // The vertical half of a YouTube pair (#7) rides on the same key, so the key covers both halves.
-        const vertical = dest?.youtubeVertical
-          ? payload.destinations?.find((d) => d.id === dest.youtubeVertical?.verticalId)
-          : undefined;
-        return destinationFace(dest, s.settings.sourceId, payload.destinationHold, {
-          sourceId: payload.source?.id,
-          failover: payload.failover,
-        }, vertical);
+        return faceOfDestination(payload, dest, s.settings.sourceId);
       }
       case "failover":
         return failoverFace(payload.failover);
@@ -679,7 +694,7 @@ export class Runtime {
    * the key were the destination.
    */
   private stopOneFace(s: Surface, payload: StatusPayload): KeyFace {
-    if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+    if (s.settings.destinationId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
     const dest = payload.destinations?.find((d) => d.id === s.settings.destinationId);
     if (!dest) return { tone: "unbound", label: "streamdeck.state.missing" };
     if (s.settings.sourceId !== undefined && dest.sourceId !== s.settings.sourceId) {
@@ -819,10 +834,31 @@ export class Runtime {
     await s.setFeedback(payload);
   }
 
+  /** The Neo Infobar's two lines (src/status.ts). Sent only on a change; a new appear clears that memory. */
+  private async paintStatus(s: Surface): Promise<void> {
+    await this.layouts.get(s.id);
+    const payload = this.statusPayload(s);
+    const signature = JSON.stringify(payload);
+    if (!this.surfaces.has(s.id) || this.lastMeterPaint.get(s.id) === signature) return;
+    this.lastMeterPaint.set(s.id, signature);
+    await s.setFeedback(payload);
+  }
+
+  private statusPayload(s: Surface): StatusFeedback {
+    if (!this.client) return statusNotice("streamdeck.auth.notPaired", this.locale);
+    const key = scopeKey(s.settings.sourceId);
+    const scopeErr = this.scopeErrors.get(key);
+    const payload = this.statuses.get(key);
+    if (this.connectionError || !this.connection || scopeErr || !payload) {
+      return statusNotice(this.unavailableFace(scopeErr).label, this.locale);
+    }
+    return statusFeedback(payload, s.settings.sourceId, this.isAdmin ? this.viewersState : undefined, this.locale);
+  }
+
   /** The preset key: unbound, no ingest after a refused apply, needs admin, or ready to hold. */
   private presetFace(s: Surface): KeyFace {
     const presetId = s.settings.presetId;
-    if (presetId === undefined) return { tone: "unbound", label: "streamdeck.state.missing" };
+    if (presetId === undefined) return { tone: "unbound", label: "streamdeck.state.notSetUp" };
     if (this.presetRefused.has(s.id)) return { tone: "error", label: "streamdeck.preset.noIngest" };
     const face = this.adminGated("streamdeck.preset.hold");
     return face.tone === "idle" ? { ...face, detail: this.presetNames?.get(presetId) ?? presetId } : face;
@@ -834,7 +870,7 @@ export class Runtime {
    */
   private trackTarget(s: Surface, levels: Map<number, DestinationLevels>): TrackTarget {
     const { destinationId, track, sourceId } = s.settings;
-    if (destinationId === undefined || track === undefined) return { face: { tone: "unbound", label: "streamdeck.state.missing" } };
+    if (destinationId === undefined || track === undefined) return { face: { tone: "unbound", label: "streamdeck.state.notSetUp" } };
     const dest = levels.get(destinationId);
     if (!dest) return { face: { tone: "unbound", label: "streamdeck.state.missing" } };
     // The same rule the destination key uses: a key bound to programme A never acts on a row of B.
@@ -936,7 +972,9 @@ export class Runtime {
   private unavailableFace(scopeErr?: ApiError): KeyFace {
     const err = scopeErr ?? this.connectionError;
     if (!err) return { tone: "error", label: "streamdeck.auth.unreachable" };
-    return { tone: "error", label: authKeyFor(err), detail: err.message };
+    // Only the server's own sentence goes on a key: a failed connection's message is the network library's
+    // ("connect ECONNREFUSED ..."), and the inspector's connection test shows it.
+    return { tone: "error", label: authKeyFor(err), ...(NOT_THE_SERVERS_WORDS.has(err.kind) ? {} : { detail: err.message }) };
   }
 
   private async paintFace(s: Surface, face: KeyFace): Promise<void> {
@@ -945,7 +983,7 @@ export class Runtime {
     if (s.kind === "destination") {
       // The destination's name (and its platform's, in words) is drawn into the image; a face that is not about a
       // destination (missing, other programme, unreachable) goes back to the manifest's tile.
-      await s.setImage?.(face.mark ? destinationImage(face.tone, face.mark, title.split("\n").length) : undefined);
+      await s.setImage?.(face.mark ? destinationImage(face.tone, face.mark, wrapTitle(title).split("\n").length) : undefined);
     }
     await s.setTitle(title);
     if (s.kind === "destination") await this.sendIssues(s, inspectorLines(face, this.locale));
@@ -1069,7 +1107,7 @@ export class Runtime {
     const destinationId = s.settings.destinationId;
     const owned = destinationId !== undefined && this.ownsDestination(s, destinationId);
     if (destinationId === undefined || !owned) {
-      await s.setTitle(t(this.locale, "streamdeck.state.missing"));
+      await s.setTitle(t(this.locale, destinationId === undefined ? "streamdeck.state.notSetUp" : "streamdeck.state.missing"));
       await s.showAlert();
       return;
     }
@@ -1227,7 +1265,7 @@ export class Runtime {
     if (!(await this.requireAdmin(s))) return;
     const presetId = s.settings.presetId;
     if (presetId === undefined) {
-      await s.setTitle(t(this.locale, "streamdeck.state.missing"));
+      await s.setTitle(t(this.locale, "streamdeck.state.notSetUp"));
       await s.showAlert();
       return;
     }
@@ -1712,6 +1750,9 @@ export class Runtime {
     }
   }
 }
+
+/** Failures whose message was not written by the server. */
+const NOT_THE_SERVERS_WORDS = new Set<ApiErrorKind>(["unreachable", "untrusted", "malformed"]);
 
 /** The poll a key's settings describe, or undefined when they do not describe one yet. */
 export function pollSpecOf(s: Surface): { question: string; options: string[]; durationSeconds: number } | undefined {

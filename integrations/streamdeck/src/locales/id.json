@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "Langsung",
+  "streamdeck.status.liveOf": "{live} dari {on} langsung",
   "streamdeck.state.stalled": "Macet",
   "streamdeck.state.starting": "Memulai",
   "streamdeck.state.reconnecting": "Menyambung ulang",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "Ditahan",
   "streamdeck.state.otherProgramme": "Program lain",
   "streamdeck.state.missing": "Tidak ditemukan",
+  "streamdeck.state.notSetUp": "Belum diatur",
   "streamdeck.reason.key_rejected": "Kunci ditolak",
   "streamdeck.reason.platform_not_ready": "Belum siap",
   "streamdeck.reason.dns": "DNS gagal",

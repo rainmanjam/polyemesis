@@ -204,6 +204,12 @@ const GLYPH = {
     inCircle(0.68, 0.3, 0.1),
     minus(inCircle(0.68, 0.72, 0.2), inRoundRect(0, 0.72, 1, 1, 0)),
   ),
+  // Stream status: the Neo's Infobar, a wide bar with a lamp and a line of text.
+  status: any(
+    minus(inRoundRect(0.08, 0.28, 0.92, 0.72, 0.1), inRoundRect(0.15, 0.36, 0.85, 0.64, 0.05)),
+    inCircle(0.31, 0.5, 0.08),
+    inCapsule(0.47, 0.5, 0.72, 0.5, 0.08),
+  ),
   // Record: a solid disc.
   record: inCircle(0.5, 0.5, 0.3),
   // Routing preset: three sliders with knobs set at different points.
