@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "Live",
+  "streamdeck.status.liveOf": "{live} of {on} live",
   "streamdeck.state.stalled": "Stalled",
   "streamdeck.state.starting": "Starting",
   "streamdeck.state.reconnecting": "Reconnecting",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "Held",
   "streamdeck.state.otherProgramme": "Other programme",
   "streamdeck.state.missing": "Not found",
+  "streamdeck.state.notSetUp": "Not set up",
   "streamdeck.reason.key_rejected": "Key rejected",
   "streamdeck.reason.platform_not_ready": "Not ready",
   "streamdeck.reason.dns": "DNS failed",

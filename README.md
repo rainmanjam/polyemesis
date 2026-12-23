@@ -130,7 +130,8 @@ hot. One upload, one video encode, different audio per platform.
   YouTube broadcasts the stop would end), switch recording, apply a routing
   preset, hand failover back to automatic, and mute one track on one
   destination. On a Stream Deck+, one dial shows the meters and another sets a
-  track's gain. A read token shows state; the controls that change something
+  track's gain. On a Stream Deck Neo, the Infobar shows how many destinations
+  are live and the worst problem. Needs the Stream Deck app 7.6 or later. A read token shows state; the controls that change something
   need an admin token.
   [→ STREAM-DECK.md](docs/STREAM-DECK.md)
 - **Lifecycle webhooks** — a signed POST the moment the stream starts or stops,

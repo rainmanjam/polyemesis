@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "配信中",
+  "streamdeck.status.liveOf": "{on}件中{live}件配信中",
   "streamdeck.state.stalled": "停滞中",
   "streamdeck.state.starting": "開始中",
   "streamdeck.state.reconnecting": "再接続中",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "保留",
   "streamdeck.state.otherProgramme": "別の番組",
   "streamdeck.state.missing": "見つかりません",
+  "streamdeck.state.notSetUp": "未設定",
   "streamdeck.reason.key_rejected": "キー拒否",
   "streamdeck.reason.platform_not_ready": "準備未完了",
   "streamdeck.reason.dns": "DNS 失敗",

@@ -72,7 +72,7 @@ describe("the features data", () => {
   it("states the Stream Deck requirements the doc states", () => {
     const deck = DECK_FACTS.join("\n");
     const doc = read("..", "..", "..", "docs", "STREAM-DECK.md");
-    for (const needle of ["7.1", "macOS 12", "Windows 10", "0.12.0"]) {
+    for (const needle of ["7.6", "macOS 12", "Windows 10", "0.12.0"]) {
       expect(deck, needle).toContain(needle);
       expect(doc, needle).toContain(needle);
     }

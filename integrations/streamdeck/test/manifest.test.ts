@@ -47,6 +47,8 @@ describe("manifest", () => {
 
   it("declares a Software and Node version the schema accepts", () => {
     expect(SCHEMA_SOFTWARE_VERSIONS).toContain(manifest.Software.MinimumVersion);
+    // The Neo Infobar controller needs 7.6: an older Stream Deck app rejects the whole manifest.
+    expect(manifest.Software.MinimumVersion).toBe("7.6");
     expect(SCHEMA_NODE_VERSIONS).toContain(manifest.Nodejs.Version);
   });
 
@@ -105,8 +107,9 @@ describe("manifest", () => {
 
   it("exposes exactly the actions the plugin implements, and the dial is an encoder", () => {
     expect(manifest.Actions.map((a) => a.UUID.replace(`${manifest.UUID}.`, "")).sort()).toEqual(
-      ["delay-dump", "destination", "failover", "go-live", "meter", "poll", "preset", "record", "stop-all", "stop-destination", "track-gain", "track-mute", "viewers"],
+      ["delay-dump", "destination", "failover", "go-live", "meter", "poll", "preset", "record", "status", "stop-all", "stop-destination", "track-gain", "track-mute", "viewers"],
     );
+    expect(manifest.Actions.find((a) => a.UUID.endsWith(".status"))!.Controllers).toEqual(["Neo"]);
     // The viewers action (Wave 4 #4) is one action for a key and a dial.
     expect(manifest.Actions.find((a) => a.UUID.endsWith(".viewers"))!.Controllers).toEqual(["Keypad", "Encoder"]);
     expect(manifest.Actions.find((a) => a.UUID.endsWith(".meter"))!.Controllers).toEqual(["Encoder"]);
@@ -156,6 +159,7 @@ describe("translations are used", () => {
       "src/config.ts",
       "src/runtime.ts",
       "src/viewers.ts",
+      "src/status.ts",
       "com.polyemesis.streamdeck.sdPlugin/ui/pi.html",
       "com.polyemesis.streamdeck.sdPlugin/ui/pi.js",
     ]

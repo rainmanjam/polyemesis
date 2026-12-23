@@ -10,6 +10,12 @@ its first tagged release.
 
 ### Added
 
+- A **Stream status** action for the Stream Deck Neo's Infobar: how many
+  destinations are live, and the most serious problem or the viewer total.
+- The Stream Deck plugin comes with a starter layout for each Stream Deck of a
+  fixed size: the 15-key, Mini, XL, +, + XL, Neo, Pedal and Studio, and the
+  Corsair Galleon 100 SD. Installing it does not switch your deck to it.
+  The app offers it on a first install, not on an update.
 - A destination that fails is now announced on every page of the console, with
   a mark on the browser tab. A sound and a browser notification can be turned on
   under Automation → Alerts; both are off to start with.
@@ -19,6 +25,8 @@ its first tagged release.
 
 ### Changed
 
+- The Stream Deck plugin now needs the Stream Deck app 7.6 or later (it was 7.1),
+  which the Neo Infobar requires.
 - **Stream Deck destination keys no longer draw platform logos.** The key shows
   the destination's name, larger, at the top, and under it the platform's name
   in plain text when the name does not already contain it. The neutral
@@ -53,6 +61,15 @@ its first tagged release.
   attempt, until video or audio is really moving, as the console does.
 - A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
   failure is unknown. The line is in the key's settings.
+- The Stream Deck plugin's settings panel works in Stream Deck 8.0: **Test
+  connection** gives its answer, and a key's own settings are read and saved.
+  The app was dropping those messages.
+- Words on the Stream Deck + touch strip, such as **Not paired**, are no longer
+  cut off, and long labels on Stream Deck keys, such as **Hold to stop**, wrap.
+- A Stream Deck key or dial with nothing chosen for it says **Not set up**
+  instead of **Not found**.
+- When the server cannot be reached, Stream Deck keys say **Unreachable** without
+  the network error's text.
 - The Stream Deck track gain dial no longer loses a click after a level has been
   saved.
 - The Stream Deck **Go live** key gave up after 5 seconds, so with

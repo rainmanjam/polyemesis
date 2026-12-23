@@ -182,8 +182,8 @@ export const RECORDING_VERBS = [
 /** The Stream Deck plugin's requirements and guards.
  * @type {string[]} */
 export const DECK_FACTS = [
-  "Needs the Stream Deck app 7.1 or later, on macOS 12+ or Windows 10+.",
-  "A Stream Deck + has eight keys, a touch strip and four dials; the Meter and Track gain dials, and Viewers on a dial, need it, and every other action is a key that works on any model.",
+  "Needs the Stream Deck app 7.6 or later, on macOS 12+ or Windows 10+.",
+  "A Stream Deck + has eight keys, a touch strip and four dials; the Meter and Track gain dials, and Viewers on a dial, need it; Stream status goes on a Neo's Infobar, and every other action is a key.",
   "Pair with a read token to show state or an admin token to change it.",
   "Stops are holds: Stop all and Stop destination show how many YouTube broadcasts the stop would end.",
   "Connects over HTTPS to the install; plain http is accepted only for localhost.",

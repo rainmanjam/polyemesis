@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "Yayında",
+  "streamdeck.status.liveOf": "{live}/{on} yayında",
   "streamdeck.state.stalled": "Takıldı",
   "streamdeck.state.starting": "Başlatılıyor",
   "streamdeck.state.reconnecting": "Yeniden bağlanıyor",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "Beklemede",
   "streamdeck.state.otherProgramme": "Başka program",
   "streamdeck.state.missing": "Bulunamadı",
+  "streamdeck.state.notSetUp": "Ayarlanmadı",
   "streamdeck.reason.key_rejected": "Anahtar reddedildi",
   "streamdeck.reason.platform_not_ready": "Hazır değil",
   "streamdeck.reason.dns": "DNS hatası",

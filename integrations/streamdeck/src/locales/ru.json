@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "В эфире",
+  "streamdeck.status.liveOf": "{live} из {on} в эфире",
   "streamdeck.state.stalled": "Зависло",
   "streamdeck.state.starting": "Запуск",
   "streamdeck.state.reconnecting": "Переподключение",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "Удержано",
   "streamdeck.state.otherProgramme": "Другая программа",
   "streamdeck.state.missing": "Не найдено",
+  "streamdeck.state.notSetUp": "Не настроено",
   "streamdeck.reason.key_rejected": "Ключ отклонён",
   "streamdeck.reason.platform_not_ready": "Не готово",
   "streamdeck.reason.dns": "Сбой DNS",

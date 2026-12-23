@@ -1,5 +1,6 @@
 {
   "streamdeck.state.live": "En direct",
+  "streamdeck.status.liveOf": "{live} sur {on} en direct",
   "streamdeck.state.stalled": "Bloqué",
   "streamdeck.state.starting": "Démarrage",
   "streamdeck.state.reconnecting": "Reconnexion",
@@ -8,6 +9,7 @@
   "streamdeck.state.held": "En attente",
   "streamdeck.state.otherProgramme": "Autre programme",
   "streamdeck.state.missing": "Introuvable",
+  "streamdeck.state.notSetUp": "Non configuré",
   "streamdeck.reason.key_rejected": "Clé refusée",
   "streamdeck.reason.platform_not_ready": "Pas prête",
   "streamdeck.reason.dns": "Échec DNS",

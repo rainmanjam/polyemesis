@@ -2206,31 +2206,8 @@ func (d *DB) SetDestinationEnabled(id int64, enabled bool) error {
 		d.NoteStop(id) // before the write: see stop_log.go
 	}
 	if enabled {
-		var p Platform
-		err := d.sql.QueryRow(`SELECT platform FROM destinations WHERE id=?`, id).Scan(&p)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
+		if err := d.enableRefusal(id); err != nil {
 			return err
-		}
-		if p.RetiredReason() != "" {
-			return retiredError(p, "this destination can no longer be started")
-		}
-		// Captions by YouTube HTTP POST need the URL YouTube issued with this
-		// destination's stream (#8). Refused at the same one write, for the same
-		// reason: every way of starting a destination arrives here. A destination
-		// already on is left alone, so a repeated start never stops a running show.
-		if p == PlatformYouTube {
-			row, gerr := d.GetDestination(id)
-			if gerr != nil {
-				return gerr
-			}
-			if !row.Enabled {
-				if rerr := d.captionIngestRefusal(id, row.Platform, row.CaptionMode, row.StreamKey); rerr != nil {
-					return rerr
-				}
-			}
 		}
 	}
 	res, err := d.sql.Exec(`UPDATE destinations SET enabled=?, updated_at=? WHERE id=?`,
@@ -2240,6 +2217,37 @@ func (d *DB) SetDestinationEnabled(id int64, enabled bool) error {
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
+	}
+	return nil
+}
+
+// enableRefusal is why a destination may not be turned on, or nil.
+func (d *DB) enableRefusal(id int64) error {
+	var p Platform
+	err := d.sql.QueryRow(`SELECT platform FROM destinations WHERE id=?`, id).Scan(&p)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if p.RetiredReason() != "" {
+		return retiredError(p, "this destination can no longer be started")
+	}
+	// Captions by YouTube HTTP POST need the URL YouTube issued with this
+	// destination's stream (#8). Refused at the same one write, for the same
+	// reason: every way of starting a destination arrives here. A destination
+	// already on is left alone, so a repeated start never stops a running show.
+	if p == PlatformYouTube {
+		row, gerr := d.GetDestination(id)
+		if gerr != nil {
+			return gerr
+		}
+		if !row.Enabled {
+			if rerr := d.captionIngestRefusal(id, row.Platform, row.CaptionMode, row.StreamKey); rerr != nil {
+				return rerr
+			}
+		}
 	}
 	return nil
 }
