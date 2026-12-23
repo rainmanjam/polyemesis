@@ -103,7 +103,7 @@ describe("viewers key", () => {
     await rt.tick();
     expect(key.states.at(-1)).toBe(KEY_STATE.needsAdmin);
     expect(key.titles.at(-1)).toBe("Needs admin token");
-    expect(dial.feedback.at(-1)).toEqual({ title: "Viewers", value: "Needs admin token", indicator: 0 });
+    expect(dial.feedback.at(-1)).toEqual({ title: "Viewers", value: "Admin only", indicator: 0 });
   });
 
   it("drops a stale count when the install stops answering", async () => {

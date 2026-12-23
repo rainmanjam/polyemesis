@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Connecté",
   "streamdeck.auth.notPaired": "Non associé",
   "streamdeck.auth.needsAdmin": "Jeton admin requis",
+  "streamdeck.auth.adminOnly": "Admin requis",
   "streamdeck.auth.refused": "Jeton refusé",
   "streamdeck.auth.unreachable": "Injoignable",
   "streamdeck.auth.adminWarning": "Ce jeton peut démarrer et arrêter des destinations. Un jeton en lecture suffit pour afficher l'état.",

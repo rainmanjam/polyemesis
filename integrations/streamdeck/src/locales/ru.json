@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Подключено",
   "streamdeck.auth.notPaired": "Не подключено",
   "streamdeck.auth.needsAdmin": "Нужен токен админа",
+  "streamdeck.auth.adminOnly": "Только админ",
   "streamdeck.auth.refused": "Токен отклонён",
   "streamdeck.auth.unreachable": "Недоступно",
   "streamdeck.auth.adminWarning": "Этот токен может запускать и останавливать назначения. Для просмотра состояния достаточно токена на чтение.",

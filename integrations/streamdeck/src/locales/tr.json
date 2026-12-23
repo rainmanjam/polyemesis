@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Bağlandı",
   "streamdeck.auth.notPaired": "Eşleştirilmedi",
   "streamdeck.auth.needsAdmin": "Yönetici jetonu gerekli",
+  "streamdeck.auth.adminOnly": "Sadece admin",
   "streamdeck.auth.refused": "Jeton reddedildi",
   "streamdeck.auth.unreachable": "Ulaşılamıyor",
   "streamdeck.auth.adminWarning": "Bu jeton hedefleri başlatabilir ve durdurabilir. Durumu görmek için okuma jetonu yeterlidir.",

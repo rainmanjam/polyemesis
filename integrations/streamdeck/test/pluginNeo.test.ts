@@ -54,7 +54,7 @@ describe("a dial's value", () => {
   it("fits every word a dial can show, in every language", () => {
     const dir = new URL("../src/locales/", import.meta.url);
     const shown = [
-      "streamdeck.auth.notPaired", "streamdeck.auth.needsAdmin", "streamdeck.auth.refused", "streamdeck.auth.unreachable",
+      "streamdeck.auth.notPaired", "streamdeck.auth.adminOnly", "streamdeck.auth.refused", "streamdeck.auth.unreachable",
       "streamdeck.meter.noFeed", "streamdeck.mute.unavailable", "streamdeck.mute.noTrack", "streamdeck.gain.matrix", "streamdeck.state.notSetUp", "streamdeck.state.missing",
     ];
     const cut: string[] = [];
@@ -66,6 +66,14 @@ describe("a dial's value", () => {
       }
     }
     expect(cut).toEqual([]);
+  });
+
+  it("says a dial needs an admin token at a readable size, in every language", () => {
+    const dir = new URL("../src/locales/", import.meta.url);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const words = JSON.parse(readFileSync(new URL(file, dir), "utf8")) as Record<string, string>;
+      expect(valueSize(words["streamdeck.auth.adminOnly"]!), file).toBeGreaterThanOrEqual(14);
+    }
   });
 });
 

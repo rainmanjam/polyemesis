@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "연결됨",
   "streamdeck.auth.notPaired": "연결 안 됨",
   "streamdeck.auth.needsAdmin": "관리자 토큰 필요",
+  "streamdeck.auth.adminOnly": "관리자 전용",
   "streamdeck.auth.refused": "토큰이 거부됨",
   "streamdeck.auth.unreachable": "연결할 수 없음",
   "streamdeck.auth.adminWarning": "이 토큰으로 대상을 시작하고 중지할 수 있습니다. 상태 보기만 하려면 읽기 전용 토큰이면 충분합니다.",

@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Terhubung",
   "streamdeck.auth.notPaired": "Belum dipasangkan",
   "streamdeck.auth.needsAdmin": "Perlu token admin",
+  "streamdeck.auth.adminOnly": "Perlu admin",
   "streamdeck.auth.refused": "Token ditolak",
   "streamdeck.auth.unreachable": "Tidak dapat dijangkau",
   "streamdeck.auth.adminWarning": "Token ini dapat memulai dan menghentikan tujuan. Token baca sudah cukup untuk menampilkan status.",

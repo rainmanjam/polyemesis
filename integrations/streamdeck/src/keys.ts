@@ -103,6 +103,7 @@ export const STREAM_DECK_KEYS = [
   "streamdeck.auth.connected",
   "streamdeck.auth.notPaired",
   "streamdeck.auth.needsAdmin",
+  "streamdeck.auth.adminOnly",
   "streamdeck.auth.refused",
   "streamdeck.auth.unreachable",
   "streamdeck.auth.adminWarning",

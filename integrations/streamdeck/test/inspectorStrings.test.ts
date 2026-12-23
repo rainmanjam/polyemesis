@@ -26,7 +26,7 @@ describe("inspector strings", () => {
     // (the stop key's cut-tail box and its hint, the dump key's seconds, its hint and the dump-all note),
     // 6 connection messages and 4 config errors, and the viewers key's 4 (its picker, the total option,
     // the player option and the hint).
-    expect(enKeys).toHaveLength(48);
+    expect(enKeys).toHaveLength(49);
     for (const [locale, strings] of Object.entries(all)) {
       expect(Object.keys(strings).sort(), locale).toEqual(enKeys);
     }

@@ -53,6 +53,7 @@
   "streamdeck.auth.connected": "Verbunden",
   "streamdeck.auth.notPaired": "Nicht gekoppelt",
   "streamdeck.auth.needsAdmin": "Admin-Token nötig",
+  "streamdeck.auth.adminOnly": "Nur Admin",
   "streamdeck.auth.refused": "Token abgelehnt",
   "streamdeck.auth.unreachable": "Nicht erreichbar",
   "streamdeck.auth.adminWarning": "Dieses Token kann Ziele starten und stoppen. Für die Anzeige reicht ein Lese-Token.",
