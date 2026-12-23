@@ -425,7 +425,7 @@ judge freshness itself. It draws what `feed` says: `none` before any reading,
 | **Unreachable**, and Test connection adds "the server's certificate is not trusted; paste the install's CA" | The install's certificate is signed by a CA the plugin does not trust | Paste the install's CA, as in [A self-signed certificate](#a-self-signed-certificate) |
 | **Needs admin token** (a padlock, on violet) | The key changes something and the token is `read` | Pair with an admin token, or keep the read token and use the key for state only |
 | "Use https:// for the server" | A plain `http://` address for a host other than this machine | Use the install's `https://` address |
-| **Not set up** on a key or dial | Its destination, track or preset has not been chosen | Click it in the Stream Deck app and choose one |
+| **Not set up** on a key or dial | Its destination, track or preset has not been chosen | Click it in the Stream Deck app, then enter the Destination ID, or choose the track or preset |
 | **Not found** or **Other programme** on a Destination key | The Destination ID or Programme ID does not match the install | Correct the IDs in the key's settings |
 | **Reconnect account** on a Destination key | The destination's connected account has expired, or its token refresh keeps failing | Reconnect the account in Settings → Platforms. The key clears within about 15 seconds |
 | **+N** after a Destination key's line | The destination has N more issues than the one shown | Open the key's settings: **Current issues** lists them all |

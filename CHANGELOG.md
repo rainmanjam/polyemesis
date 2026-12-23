@@ -60,6 +60,9 @@ its first tagged release.
   attempt, until video or audio is really moving, as the console does.
 - A Stream Deck key no longer shows a line of FFmpeg's log when the cause of a
   failure is unknown. The line is in the key's settings.
+- The Stream Deck plugin's settings panel works in Stream Deck 8.0: **Test
+  connection** gives its answer, and a key's own settings are read and saved.
+  The app was dropping those messages.
 - Words on the Stream Deck + touch strip, such as **Not paired**, are no longer
   cut off, and long labels on Stream Deck keys, such as **Hold to stop**, wrap.
 - A Stream Deck key or dial with nothing chosen for it says **Not set up**
