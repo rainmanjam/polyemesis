@@ -134,9 +134,9 @@ yourself when you want it.
 | --- | --- | --- |
 | Stream Deck (15 keys) | Viewers, Go live, Record, Stop all, Failover | five Destination keys (top row) |
 | Stream Deck Mini | Viewers, Go live, Record, Stop all, Failover | one Destination key |
-| Stream Deck XL | Viewers, Chat poll, Go live, Record, Stop all, Failover, Dump delay | eight Destination, four Mute track and four Routing preset keys; the bottom row is empty |
+| Stream Deck XL | Viewers, Go live, Record, Stop all, Failover, Dump delay (every delayed destination) | eight Destination, four Mute track and four Routing preset keys, and a Chat poll key; the bottom row is empty |
 | Stream Deck + | Go live, Record, Stop all, Failover; Meter and Viewers dials | four Destination keys, two Track gain dials |
-| Stream Deck + XL | Viewers, Chat poll, Go live, Record, Stop all, Failover, Dump delay; Meter and Viewers dials | nine Destination, four Mute track and four Routing preset keys, four Track gain dials; the bottom row is empty |
+| Stream Deck + XL | Viewers, Go live, Record, Stop all, Failover, Dump delay (every delayed destination); Meter and Viewers dials | nine Destination, four Mute track and four Routing preset keys, a Chat poll key, four Track gain dials; the bottom row is empty |
 | Stream Deck Neo | Viewers, Go live, Record, Stop all, Failover | three Destination keys; the Infobar is empty |
 | Stream Deck Pedal | none | three Mute track pedals |
 | Stream Deck Studio | Viewers, Go live, Record, Stop all, Failover | twelve Destination, four Mute track and four Routing preset keys, two Track gain dials |

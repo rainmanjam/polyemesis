@@ -7,14 +7,16 @@
 // Neo's model code and its Infobar controller.
 //
 // The layouts: only actions that need no destination chosen are ready to use (Go live, Stop all,
-// Failover, Record, Viewers, Meter). Destination keys and Track gain dials are left blank to fill in.
+// Failover, Record, Viewers, Meter, and Dump delay, which unset dumps the whole programme on a hold).
+// Chat poll says "Set the poll" until it has one. Destination keys and Track gain dials are left blank to fill in.
 // Go live and Stop all never touch, and neither sits on or beside the top left key (a folder's Back),
 // nor in a bottom corner (where page keys go, and next to a Neo's page buttons); the Mini is the exception.
 //
 // One for each Stream Deck of a fixed size. Mobile and Virtual decks are any size their owner chooses, and
-// Elgato's app ships no default for them either. Model codes and grids are from Resources/DefaultProfiles;
+// Elgato's app ships no default for them either. Model codes and grids are from Volume Controller and Resources/DefaultProfiles;
 // the Pedal's and the Studio's, which it has no file for, are from Elgato's part numbers and device guide.
 // The Galleon's file has two encoder rows for its two dials: adjustable actions on the first, displays on the second.
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -22,7 +24,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const PLUGIN = "com.polyemesis.streamdeck";
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", `${PLUGIN}.sdPlugin`);
 
-/** Keys and dials by "column,row", as the action's UUID after the plugin's. */
+/**
+ * Keys and dials by "column,row", as the action's UUID after the plugin's. `blank` is the id of an empty default
+ * page, and marks a deck whose file is Version 3.0: Volume Controller ships 3.0 for the + XL and the Galleon.
+ */
 export const PROFILES = [
   {
     name: "Polyemesis",
@@ -84,7 +89,7 @@ export const PROFILES = [
   {
     name: "Polyemesis XL",
     deviceType: 2,
-    model: "20GAT9902",
+    model: "20GAT9901",
     columns: 8,
     rows: 4,
     id: "488e0ecb-5698-4698-9c8f-e3920c8f195d",
@@ -135,6 +140,7 @@ export const PROFILES = [
     name: "Polyemesis Galleon",
     deviceType: 12,
     model: "GRETSCH",
+    blank: "17264818-490f-411e-8b43-a8b3a611f97a",
     columns: 3,
     rows: 4,
     id: "83331337-953d-486c-8758-220355a8a4db",
@@ -154,6 +160,7 @@ export const PROFILES = [
     name: "Polyemesis + XL",
     deviceType: 13,
     model: "20GBX9901",
+    blank: "691ee650-8ef6-4a65-af30-5ab48b2a5a78",
     columns: 9,
     rows: 4,
     id: "e84ea476-3805-41e4-8ae9-aac6e95e01a3",
@@ -233,6 +240,74 @@ function zip(entries) {
   return Buffer.concat([...local, directory, end]);
 }
 
+/** An id for a placed action, the same on every run: a UUID made from where it sits. */
+function actionId(profile, controller, at) {
+  const h = createHash("sha256").update(`${profile}/${controller}/${at}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * A Version 3.0 file's entries, as in Volume Controller's + XL and Galleon profiles: a package.json, forward
+ * slashes, pages in folders named by their UUID, a blank default page, and an id and its plugin on every action.
+ * The app version is that file's, older than the oldest app the plugin runs on.
+ */
+function version3(p, controllers) {
+  const top = `Profiles/${p.id.toUpperCase()}.sdProfile/`;
+  const root = {
+    Device: { Model: p.model, UUID: "" },
+    Name: p.name,
+    Pages: { Current: "00000000-0000-0000-0000-000000000000", Default: p.blank, Pages: [p.page] },
+    Version: "3.0",
+  };
+  const full = controllers.map(({ Actions, Type }) => ({
+    Actions: Object.fromEntries(
+      Object.entries(Actions).map(([at, { Name, Settings, State, States, UUID }]) => [
+        at,
+        {
+          ActionID: actionId(p.id, Type, at),
+          LinkedTitle: true,
+          Name,
+          Plugin: { Name: "Polyemesis", UUID: PLUGIN, Version: "0.19.0.0" },
+          Resources: null,
+          Settings,
+          State,
+          States,
+          UUID,
+        },
+      ]),
+    ),
+    Type,
+  }));
+  const page = (id, Controllers) => {
+    const folder = `${top}Profiles/${id.toUpperCase()}/`;
+    return [
+      [folder, ""],
+      [`${folder}Images/`, ""],
+      [`${folder}manifest.json`, JSON.stringify({ Controllers, Icon: "", Name: "" })],
+    ];
+  };
+  return [
+    [
+      "package.json",
+      JSON.stringify({
+        AppVersion: "7.3.1.22604",
+        DeviceModel: p.model,
+        DeviceSettings: null,
+        FormatVersion: 1,
+        OSType: "Windows",
+        OSVersion: "10.0.22631",
+        RequiredPlugins: [PLUGIN],
+      }),
+    ],
+    ["Profiles/", ""],
+    [top, ""],
+    [`${top}manifest.json`, JSON.stringify(root)],
+    [`${top}Profiles/`, ""],
+    ...page(p.page, full),
+    ...page(p.blank, controllers.map(({ Type }) => ({ Actions: {}, Type }))),
+  ];
+}
+
 /** The files to commit, by name. Each action's display name comes from the manifest. */
 export function profileFiles() {
   const actions = new Map(JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).Actions.map((a) => [a.UUID, a]));
@@ -253,6 +328,7 @@ export function profileFiles() {
         { Actions: place(p.keys), Type: "Keypad" },
         ...(p.dials ? [{ Actions: place(p.dials), Type: "Encoder" }] : []),
       ];
+      if (p.blank) return [`${p.name}.streamDeckProfile`, zip(version3(p, controllers))];
       const root = {
         Device: { Model: p.model, UUID: "" },
         InstalledByPluginUUID: PLUGIN,
