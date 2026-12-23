@@ -1,41 +1,97 @@
 # polyemesis
 
+**Stream once. Send every platform its own audio mix.**
+
 [![ci](https://github.com/rainmanjam/polyemesis/actions/workflows/ci.yml/badge.svg)](https://github.com/rainmanjam/polyemesis/actions/workflows/ci.yml)
 [![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8?logo=go&logoColor=white)](go.mod)
 [![Docker](https://img.shields.io/badge/docker-rainmanjam%2Fpolyemesis-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/rainmanjam/polyemesis)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 
-A self-hosted restreaming server with **per-destination multichannel audio
-routing** — multistream from one upload, with a different mix per platform.
+[Website](https://polyemesis.com) · [Quickstart](docs/QUICKSTART.md) · [98-second tour](https://polyemesis.com/tour/) · [Docs](docs/README.md) · [Discussions](https://github.com/rainmanjam/polyemesis/discussions)
 
-You stream once. polyemesis fans it out to as many destinations as you like —
-and each destination gets its *own* audio mix, chosen from the audio tracks your
-encoder sent. Video is copied through untouched.
+[![Demo: a match feed arrives with five commentary languages and the crowd on separate tracks. Each YouTube channel is given one language plus the crowd, then one click starts all five.](docs/media/social/readme-demo.gif)](https://polyemesis.com/tour/)
 
-![One stream in, a different mix out of each. A routing panel: YouTube gets mic and co-host with no music, Twitch gets mic, music and co-host, the same upload also goes out as a VOD mix without music, and a podcast destination gets the mic alone — each with its own loudness after mixing.](docs/media/social/card-a.png)
+polyemesis is a free, self-hosted restreaming server for OBS and other encoders.
+Send it one stream with your audio on separate tracks, then choose which tracks
+each destination hears. Keep the music on Twitch and off YouTube, or give every
+channel its own commentary language, all from one upload.
 
-One SRT ingest carrying up to 32 tracks; each destination gets its own stereo
-mix summed from the tracks you choose, and a local recording can keep all of
-them unencoded.
+- **One upload, many platforms.** YouTube, Twitch, Kick, Facebook, X, Instagram
+  and any RTMP or SRT address.
+- **A different mix for each.** Tick the tracks a destination gets, or set exact
+  levels in a mix matrix.
+- **Light on the server.** Video is copied, not re-encoded: roughly 4% of one CPU
+  core per destination.
+
+## Quick start
+
+One command. FFmpeg and SRT are already in the image:
+
+```bash
+docker run -d --name polyemesis \
+  -p 8080:8080 -p 6000:6000/udp -p 1935:1935 \
+  -v polyemesis-data:/data \
+  rainmanjam/polyemesis:latest
+```
+
+Open <http://localhost:8080> and create the admin account on the first-run
+screen. It asks for the one-time **setup code** the server prints at startup:
+`docker logs polyemesis` shows it, and it is saved in `/data/setup-code`.
+
+> Note the `/udp` on port 6000. SRT is UDP, and omitting the suffix is the
+> classic reason an ingest silently receives nothing.
+
+Next: [add a source and a destination](docs/QUICKSTART.md), then
+[set up OBS to send separate tracks](docs/OBS.md).
+
+<details>
+<summary><b>Build from source, and other ways to install</b></summary>
+
+Or build from a clone — you need Go 1.27.0+, Node 20.19+/22.12+ and FFmpeg:
+
+```bash
+git clone https://github.com/rainmanjam/polyemesis
+cd polyemesis
+make build            # builds the UI, embeds it, produces ./polyemesis
+./polyemesis -data ./data
+```
+
+Then follow [docs/QUICKSTART.md](docs/QUICKSTART.md), from install to a first
+stream. Per-platform installation, service files and the GPU images are in
+[docs/INSTALL.md](docs/INSTALL.md).
+
+</details>
 
 ## The problem it solves
 
-You run OBS with split audio tracks — track 1 is the full mix including
-copyrighted music, track 2 is the clean feed without it, track 3 is your mic.
-Every live platform accepts exactly **one stereo audio stream**, so normally you
-must choose one mix for everyone, or run several encoders and several uploads.
-Choosing wrong is what gets the Twitch VOD muted or the YouTube stream struck,
-and running several uploads is what multistreaming from the stream PC costs you.
+Live platforms take **one stereo audio stream**. If you stream with music, a
+co-host or more than one language, you normally pick one mix for everyone, or run
+several encoders and upload the same video several times. Pick wrong and the
+Twitch VOD is muted or the YouTube stream gets a claim.
 
-OBS can send one extra track — the VOD track — but only to a service that
-supports it, and it is a track it *selects*, not a mix it builds.
+OBS can send one extra track, the VOD track, but only to a service that supports
+it, and it is a track it *selects*, not a mix it builds.
 
-polyemesis ingests once and lets you pick, per destination, which tracks get
-summed into the stereo feed that destination receives. YouTube gets the clean
-feed; your local archive keeps everything; your Kick restream keeps the mic
-hot. One upload, one video encode, different audio per platform.
+polyemesis takes one SRT stream with up to 32 audio tracks and builds a stereo mix
+for each destination:
 
-## What it does
+![One stream in, a different mix out of each. A routing panel: YouTube gets mic and co-host with no music, Twitch gets mic, music and co-host, the same upload also goes out as a VOD mix without music, and a podcast destination gets the mic alone — each with its own loudness after mixing.](docs/media/social/card-a.png)
+
+## What you can do with it
+
+| You want to | polyemesis |
+|---|---|
+| Play music on Twitch and keep it off YouTube | Leaves the music track out of one destination. [Audio routing](docs/AUDIO-ROUTING.md) |
+| Broadcast in several languages | Sends each channel its own commentary track plus the crowd. [Audio routing](docs/AUDIO-ROUTING.md) |
+| Check that the clean mix really is clean | Shows live meters for every channel of every track, before you go live |
+| Change a level without dropping the stream | Mutes a track or changes its gain while live. [Live levels](docs/HOT-RELOAD.md#live-per-track-gain-and-mute-the-stdin-command-channel) |
+| Stay on air when your connection drops | Switches to a standby ingest or a generated slate |
+| Read and moderate every chat in one place | Brings YouTube, Twitch, Facebook and Kick chat together. [Connecting platforms](docs/CONNECTING-PLATFORMS.md) |
+| Run it from a Stream Deck | Starts, stops, mutes and shows live state. [Stream Deck](docs/STREAM-DECK.md) |
+| Turn a stream into shorts | Transcribes recordings, suggests highlights and exports vertical clips. [Clips](docs/CLIP-PUBLISHING.md) |
+
+<details>
+<summary><b>Every feature, with links to the docs</b></summary>
 
 - **Per-destination audio routing** — the differentiator. Checkbox-per-track
   simple mode, or a full channel-to-output mix matrix with a gain per cell.
@@ -152,49 +208,7 @@ hot. One upload, one video encode, different audio per platform.
 - **Single static binary.** UI embedded, pure-Go SQLite, no cgo, no runtime
   dependency except FFmpeg itself.
 
-## What it does not do
-
-Read this before you invest an evening. These are design decisions, not a
-roadmap.
-
-| | |
-|---|---|
-| **RTMP multitrack is not the operated path.** | Classic RTMP carries one stereo pair. Enhanced RTMP (OBS 30.2+) carries more and works on every supported FFmpeg (8.0 or later) — verified end to end — but is not yet confirmed with OBS publishing. SRT is what is operated. See `docs/evidence/enhanced-rtmp-multitrack.md`. |
-| **No per-source ports.** | Every push source is addressed by its token on one SRT port, or its stream key on one RTMP port. Giving one programme its own port for firewall, NIC or QoS purposes is not something polyemesis does. [Why](docs/DESIGN-ONE-PORT-ONLY.md#what-it-costs) |
-| **One user, no roles.** | No multi-user model, no per-destination permissions. Access to the UI is full control of the server's streaming — and, through file destinations and expert mode, meaningful control of the machine. |
-| **Your source video is your problem.** | Renditions can re-encode down, but polyemesis will not rescue a 4K60 ingest on a box that cannot software-encode it in realtime. |
-
-### Platform maturity
-
-Four targets, not four equal targets — but they are equal in one specific way
-that is worth separating out, because "tested" and "trusted" are different
-claims.
-
-**Every platform below clears the same CI floor on every push:** build, vet, the
-full Go test suite with FFmpeg present, the binary started and serving, and a
-three-track broadcast pushed through it with per-band energy measured in each
-destination's output. On that axis Linux, macOS and Windows are identical.
-
-What differs is everything after that:
-
-| Platform | Beyond the shared CI floor | Operationally |
-|---|---|---|
-| **Linux (server)** | The race detector, 13 acceptance suites, and 3 container suites — none of which run anywhere else | **Primary.** Developed against, deployed, exercised |
-| **Docker** | The 3 container suites run against this exact image | **Primary.** Built from this repo, FFmpeg pinned and bundled |
-| **macOS** | Nothing further | **Daily driver.** A good workstation and test rig, not a deployment target. Homebrew's FFmpeg has no SRT — [see INSTALL.md](docs/INSTALL.md#ffmpeg-on-macos-the-version-is-fine-srt-is-not) |
-| **Windows** | Nothing further | **Unproven.** Nobody runs it in earnest. The service wrapper and installer scripts have never been exercised on a live host, and recording truncation on service stop is a known unresolved defect |
-
-So: Windows is no longer *untested* — the broadcast path demonstrably works
-there, and that job has caught real Windows-only bugs. It is *unoperated*, which
-is a different and smaller claim than it used to be.
-
-### Project status
-
-**Pre-release.** Tagged releases exist from v0.1.0, and the API and config
-format may still change between minor versions. The test suites are extensive and
-green, and the software has been run in earnest — but there are no
-production installs beyond that, and no compatibility promises yet. The
-[changelog](CHANGELOG.md) records what a first release will contain.
+</details>
 
 ## How it compares
 
@@ -206,44 +220,12 @@ production installs beyond that, and no compatibility promises yet. The
 | Cost | Your hardware | Your hardware | Subscription |
 | Maturity | Pre-release | Established | Commercial product |
 
-The honest summary: if you do not need different audio per platform, Restreamer
-is a more mature product and you should probably use it. polyemesis exists for
-the case where one stereo pair for everybody is the thing that does not work.
+If every platform can take the same mix, Restreamer is an established choice.
+polyemesis is for when each platform needs its own.
 
 More detail in [docs/COMPARISON.md](docs/COMPARISON.md).
 
-## Try it
-
-The fastest path, with FFmpeg and SRT already bundled:
-
-```bash
-docker run -d --name polyemesis \
-  -p 8080:8080 -p 6000:6000/udp -p 1935:1935 \
-  -v polyemesis-data:/data \
-  rainmanjam/polyemesis:latest
-```
-
-Open <http://localhost:8080> and create the admin account on the first-run
-screen. It asks for the one-time **setup code** the server prints at startup:
-`docker logs polyemesis` shows it, and it is saved in `/data/setup-code`.
-
-> Note the `/udp` on port 6000. SRT is UDP, and omitting the suffix is the
-> classic reason an ingest silently receives nothing.
-
-Or build from a clone — you need Go 1.27.0+, Node 20.19+/22.12+ and FFmpeg:
-
-```bash
-git clone https://github.com/rainmanjam/polyemesis
-cd polyemesis
-make build            # builds the UI, embeds it, produces ./polyemesis
-./polyemesis -data ./data
-```
-
-Then follow [docs/QUICKSTART.md](docs/QUICKSTART.md), from install to a first
-stream. Per-platform installation, service files and the GPU images are in
-[docs/INSTALL.md](docs/INSTALL.md).
-
-### Requirements
+## Requirements
 
 **FFmpeg 8.0 or later, with libsrt.** Two separate things, and they fail
 differently: polyemesis **refuses to start** on FFmpeg older than 8.0, and
@@ -282,6 +264,58 @@ per-distribution table and the ways out.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the process graph, the relay
 design, and the tradeoffs behind each of those choices.
+
+## Good to know before you start
+
+Read this before you invest an evening. These are design decisions, not a
+roadmap.
+
+| | |
+|---|---|
+| **RTMP multitrack is not the operated path.** | Classic RTMP carries one stereo pair. Enhanced RTMP (OBS 30.2+) carries more and works on every supported FFmpeg (8.0 or later) — verified end to end — but is not yet confirmed with OBS publishing. SRT is what is operated. See `docs/evidence/enhanced-rtmp-multitrack.md`. |
+| **No per-source ports.** | Every push source is addressed by its token on one SRT port, or its stream key on one RTMP port. Giving one programme its own port for firewall, NIC or QoS purposes is not something polyemesis does. [Why](docs/DESIGN-ONE-PORT-ONLY.md#what-it-costs) |
+| **One user, no roles.** | No multi-user model, no per-destination permissions. Access to the UI is full control of the server's streaming — and, through file destinations and expert mode, meaningful control of the machine. |
+| **Your source video is your problem.** | Renditions can re-encode down, but polyemesis will not rescue a 4K60 ingest on a box that cannot software-encode it in realtime. |
+
+### Project status
+
+**Pre-release.** Tagged releases exist from v0.1.0, and the API and config
+format may still change between minor versions. The test suites are extensive and
+green, and the software has been run in earnest — but there are no
+production installs beyond that, and no compatibility promises yet. The
+[changelog](CHANGELOG.md) records what a first release will contain.
+
+### Platform maturity
+
+Linux and Docker are the primary targets. macOS is a good workstation, and
+Windows passes the shared tests but is not yet used in production.
+
+<details>
+<summary><b>What is tested on each platform</b></summary>
+
+Four targets, not four equal targets — but they are equal in one specific way
+that is worth separating out, because "tested" and "trusted" are different
+claims.
+
+**Every platform below clears the same CI floor on every push:** build, vet, the
+full Go test suite with FFmpeg present, the binary started and serving, and a
+three-track broadcast pushed through it with per-band energy measured in each
+destination's output. On that axis Linux, macOS and Windows are identical.
+
+What differs is everything after that:
+
+| Platform | Beyond the shared CI floor | Operationally |
+|---|---|---|
+| **Linux (server)** | The race detector, 13 acceptance suites, and 3 container suites — none of which run anywhere else | **Primary.** Developed against, deployed, exercised |
+| **Docker** | The 3 container suites run against this exact image | **Primary.** Built from this repo, FFmpeg pinned and bundled |
+| **macOS** | Nothing further | **Daily driver.** A good workstation and test rig, not a deployment target. Homebrew's FFmpeg has no SRT — [see INSTALL.md](docs/INSTALL.md#ffmpeg-on-macos-the-version-is-fine-srt-is-not) |
+| **Windows** | Nothing further | **Unproven.** Nobody runs it in earnest. The service wrapper and installer scripts have never been exercised on a live host, and recording truncation on service stop is a known unresolved defect |
+
+So: Windows is no longer *untested* — the broadcast path demonstrably works
+there, and that job has caught real Windows-only bugs. It is *unoperated*, which
+is a different and smaller claim than it used to be.
+
+</details>
 
 ## Documentation
 
@@ -322,6 +356,11 @@ polyemesis deliberately does *not* defend, and is where to report a
 vulnerability — privately, not in a public issue.
 
 ## Contributing
+
+**Tried it?** Tell us what your setup looks like and what was awkward in
+[Discussions](https://github.com/rainmanjam/polyemesis/discussions). Found a bug?
+[Open an issue](https://github.com/rainmanjam/polyemesis/issues). If polyemesis is
+useful to you, a star helps other streamers find it.
 
 Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the
 conventions, and — importantly — the handful of constraints that are not
