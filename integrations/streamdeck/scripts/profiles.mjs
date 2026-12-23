@@ -9,7 +9,12 @@
 // The layouts: only actions that need no destination chosen are ready to use (Go live, Stop all,
 // Failover, Record, Viewers, Meter). Destination keys and Track gain dials are left blank to fill in.
 // Go live and Stop all never touch, and neither sits on or beside the top left key (a folder's Back),
-// nor in a bottom corner (where page keys go, and next to a Neo's page buttons).
+// nor in a bottom corner (where page keys go, and next to a Neo's page buttons); the Mini is the exception.
+//
+// One for each Stream Deck of a fixed size. Mobile and Virtual decks are any size their owner chooses, and
+// Elgato's app ships no default for them either. Model codes and grids are from Resources/DefaultProfiles;
+// the Pedal's and the Studio's, which it has no file for, are from Elgato's part numbers and device guide.
+// The Galleon's file has two encoder rows for its two dials: adjustable actions on the first, displays on the second.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -60,6 +65,111 @@ export const PROFILES = [
     },
     // The Infobar, left empty.
     infobar: true,
+  },
+  // Six keys leave no room to spare: Stop all takes a corner, which its hold makes safe.
+  {
+    name: "Polyemesis Mini",
+    deviceType: 1,
+    model: "20GAI9901",
+    columns: 3,
+    rows: 2,
+    id: "67081a06-f7d1-4fc4-b489-a3c22ed37817",
+    page: "b8ac08ba-292a-4a96-9d93-1d931491b62d",
+    keys: {
+      "0,0": "destination", "1,0": "viewers", "2,0": "go-live",
+      "0,1": "stop-all", "1,1": "record", "2,1": "failover",
+    },
+  },
+  // The bottom row is the user's own.
+  {
+    name: "Polyemesis XL",
+    deviceType: 2,
+    model: "20GAT9902",
+    columns: 8,
+    rows: 4,
+    id: "488e0ecb-5698-4698-9c8f-e3920c8f195d",
+    page: "ec2c4e2e-f8be-42c9-b6f3-9cd90368dbb5",
+    keys: {
+      "0,0": "destination", "1,0": "destination", "2,0": "destination", "3,0": "destination", "4,0": "destination",
+      "5,0": "destination", "6,0": "destination", "7,0": "destination",
+      "0,1": "track-mute", "1,1": "track-mute", "2,1": "track-mute", "3,1": "track-mute", "4,1": "preset",
+      "5,1": "preset", "6,1": "preset", "7,1": "preset",
+      "0,2": "viewers", "1,2": "poll", "2,2": "go-live", "3,2": "record", "5,2": "stop-all",
+      "6,2": "failover", "7,2": "delay-dump",
+    },
+  },
+  // No screen, and a foot rests on it: only mutes, which do nothing until a track is chosen.
+  {
+    name: "Polyemesis Pedal",
+    deviceType: 5,
+    model: "20GBF9901",
+    columns: 3,
+    rows: 1,
+    id: "6ffbfe5d-de36-4d1f-9833-df4d36908307",
+    page: "eb76970d-f4e9-4f85-b95c-713e4ad7782f",
+    keys: {
+      "0,0": "track-mute", "1,0": "track-mute", "2,0": "track-mute",
+    },
+  },
+  {
+    name: "Polyemesis Studio",
+    deviceType: 10,
+    model: "20GBO9901",
+    columns: 16,
+    rows: 2,
+    id: "a87e23ba-71a7-4550-9dba-a3bc4873a524",
+    page: "ac82ebea-b223-4640-82e3-e0a694a616bb",
+    keys: {
+      "0,0": "destination", "1,0": "destination", "2,0": "destination", "3,0": "destination", "4,0": "destination",
+      "5,0": "destination", "6,0": "destination", "7,0": "destination", "8,0": "destination", "9,0": "destination",
+      "10,0": "destination", "11,0": "destination", "12,0": "track-mute", "13,0": "track-mute", "14,0": "track-mute",
+      "15,0": "track-mute",
+      "1,1": "viewers", "3,1": "go-live", "5,1": "record", "7,1": "stop-all", "9,1": "failover",
+      "11,1": "preset", "12,1": "preset", "13,1": "preset", "14,1": "preset",
+    },
+    dials: {
+      "0,0": "track-gain", "1,0": "track-gain",
+    },
+  },
+  {
+    name: "Polyemesis Galleon",
+    deviceType: 12,
+    model: "GRETSCH",
+    columns: 3,
+    rows: 4,
+    id: "83331337-953d-486c-8758-220355a8a4db",
+    page: "a6b79ce6-d8eb-47b0-b854-007e45247f34",
+    keys: {
+      "0,0": "destination", "1,0": "destination", "2,0": "destination",
+      "0,1": "destination", "1,1": "viewers", "2,1": "go-live",
+      "0,2": "record", "1,2": "failover", "2,2": "destination",
+      "1,3": "stop-all",
+    },
+    dials: {
+      "0,0": "meter", "1,0": "track-gain",
+    },
+  },
+  // The bottom row is the user's own.
+  {
+    name: "Polyemesis + XL",
+    deviceType: 13,
+    model: "20GBX9901",
+    columns: 9,
+    rows: 4,
+    id: "e84ea476-3805-41e4-8ae9-aac6e95e01a3",
+    page: "1ecf52ff-0449-4e04-a922-eba0cd8465a4",
+    keys: {
+      "0,0": "destination", "1,0": "destination", "2,0": "destination", "3,0": "destination", "4,0": "destination",
+      "5,0": "destination", "6,0": "destination", "7,0": "destination", "8,0": "destination",
+      "0,1": "track-mute", "1,1": "track-mute", "2,1": "track-mute", "3,1": "track-mute", "4,1": "preset",
+      "5,1": "preset", "6,1": "preset", "7,1": "preset",
+      "0,2": "viewers", "1,2": "poll", "3,2": "go-live", "4,2": "record", "6,2": "stop-all",
+      "7,2": "failover", "8,2": "delay-dump",
+    },
+    dials: {
+      "0,0": "meter", "1,0": "viewers", "2,0": "track-gain", "3,0": "track-gain", "4,0": "track-gain",
+      "5,0": "track-gain",
+    },
   },
 ];
 

@@ -44,7 +44,14 @@ const MODELS = [
   { name: "Polyemesis", deviceType: 0, model: "20GBA9901", columns: 5, rows: 3, types: ["Keypad"] },
   { name: "Polyemesis +", deviceType: 7, model: "20GBD9901", columns: 4, rows: 2, types: ["Keypad", "Encoder"] },
   { name: "Polyemesis Neo", deviceType: 9, model: "20GBJ9901", columns: 4, rows: 2, types: ["Neo", "Keypad"] },
+  { name: "Polyemesis Mini", deviceType: 1, model: "20GAI9901", columns: 3, rows: 2, types: ["Keypad"] },
+  { name: "Polyemesis XL", deviceType: 2, model: "20GAT9902", columns: 8, rows: 4, types: ["Keypad"] },
+  { name: "Polyemesis Pedal", deviceType: 5, model: "20GBF9901", columns: 3, rows: 1, types: ["Keypad"] },
+  { name: "Polyemesis Studio", deviceType: 10, model: "20GBO9901", columns: 16, rows: 2, types: ["Keypad", "Encoder"] },
+  { name: "Polyemesis Galleon", deviceType: 12, model: "GRETSCH", columns: 3, rows: 4, types: ["Keypad", "Encoder"] },
+  { name: "Polyemesis + XL", deviceType: 13, model: "20GBX9901", columns: 9, rows: 4, types: ["Keypad", "Encoder"] },
 ];
+const DIALS: Record<string, number> = { "Polyemesis +": 4, "Polyemesis Studio": 2, "Polyemesis Galleon": 2, "Polyemesis + XL": 6 };
 const action = (short: string) => `com.polyemesis.streamdeck.${short}`;
 
 describe("page folder names", () => {
@@ -113,13 +120,22 @@ describe("bundled profiles", () => {
     it("keeps Go live and Stop all apart and away from where page and folder controls sit", () => {
       const keys = read(m.name).page.Controllers.find((c) => c.Type === "Keypad")!.Actions;
       const at = (short: string) => Object.entries(keys).filter(([, a]) => a.UUID === action(short)).map(([k]) => k.split(",").map(Number) as [number, number]);
+      if (m.name === "Polyemesis Pedal") {
+        // A foot rests on it and it shows nothing: only mutes, never a key that starts or stops anything.
+        expect(new Set(Object.values(keys).map((a) => a.UUID))).toEqual(new Set([action("track-mute")]));
+        return;
+      }
       const [[goX, goY]] = at("go-live") as [[number, number]];
       const [[stopX, stopY]] = at("stop-all") as [[number, number]];
       expect(Math.max(Math.abs(goX - stopX), Math.abs(goY - stopY))).toBeGreaterThan(1);
       // Top left is a folder's Back key, with its two neighbours; the bottom corners take page keys,
       // and on a Neo sit beside its two page buttons.
       const near = ["0,0", "1,0", "0,1", `0,${m.rows - 1}`, `${m.columns - 1},${m.rows - 1}`];
-      for (const where of [`${goX},${goY}`, `${stopX},${stopY}`]) expect(near).not.toContain(where);
+      // The Mini's six keys leave no such place for both. Go live keeps to the rule; Stop all, which has to be
+      // held for 1.5 s, takes the corner furthest from it.
+      const mini = m.name === "Polyemesis Mini";
+      if (mini) expect([stopX, stopY]).toEqual([0, 1]);
+      for (const where of [`${goX},${goY}`, ...(mini ? [] : [`${stopX},${stopY}`])]) expect(near).not.toContain(where);
       for (const short of ["failover", "record"]) expect(at(short)).toHaveLength(1);
       // The + shows viewers on a dial, so its key goes to a fourth destination.
       expect(at("viewers")).toHaveLength(m.deviceType === 7 ? 0 : 1);
@@ -143,6 +159,13 @@ describe("bundled profiles", () => {
     expect(Object.fromEntries(Object.entries(dials).map(([at, a]) => [at, a.UUID]))).toEqual({
       "0,0": action("meter"), "1,0": action("viewers"), "2,0": action("track-gain"), "3,0": action("track-gain"),
     });
+  });
+
+  it("gives every dial a deck has something to do", () => {
+    for (const m of MODELS) {
+      const dials = read(m.name).page.Controllers.find((c) => c.Type === "Encoder")?.Actions ?? {};
+      expect(Object.keys(dials), m.name).toEqual(Array.from({ length: DIALS[m.name] ?? 0 }, (_, i) => `${i},0`));
+    }
   });
 
   it("leaves the Neo Infobar empty", () => {

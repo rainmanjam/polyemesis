@@ -118,8 +118,11 @@ for an install with a publicly trusted certificate.
 
 ## Starter layout
 
-The plugin comes with one ready-made page for the 15-key Stream Deck, the
-Stream Deck + and the Stream Deck Neo. The Stream Deck app offers it the first
+The plugin comes with a ready-made page for each Stream Deck of a fixed size,
+listed below. Stream Deck Mobile and Virtual Stream Deck have none, because you
+choose their size yourself: add the keys you want from the action list.
+
+The Stream Deck app offers it the first
 time you install the plugin, and not when you update from a version without it.
 After an update, remove the plugin in the app's settings and install it again;
 note your server address, your token and your polyemesis keys first, because
@@ -127,11 +130,17 @@ removing the plugin can clear them. It does not switch your deck to it, so insta
 changes what is on a deck during a show: pick the **Polyemesis** profile
 yourself when you want it.
 
-| Deck | Keys ready to use | Left for you to fill in |
+| Deck | Ready to use | Left for you to fill in |
 | --- | --- | --- |
 | Stream Deck (15 keys) | Viewers, Go live, Record, Stop all, Failover | five Destination keys (top row) |
+| Stream Deck Mini | Viewers, Go live, Record, Stop all, Failover | one Destination key |
+| Stream Deck XL | Viewers, Chat poll, Go live, Record, Stop all, Failover, Dump delay | eight Destination, four Mute track and four Routing preset keys; the bottom row is empty |
 | Stream Deck + | Go live, Record, Stop all, Failover; Meter and Viewers dials | four Destination keys, two Track gain dials |
+| Stream Deck + XL | Viewers, Chat poll, Go live, Record, Stop all, Failover, Dump delay; Meter and Viewers dials | nine Destination, four Mute track and four Routing preset keys, four Track gain dials; the bottom row is empty |
 | Stream Deck Neo | Viewers, Go live, Record, Stop all, Failover | three Destination keys; the Infobar is empty |
+| Stream Deck Pedal | none | three Mute track pedals |
+| Stream Deck Studio | Viewers, Go live, Record, Stop all, Failover | twelve Destination, four Mute track and four Routing preset keys, two Track gain dials |
+| Corsair Galleon 100 SD | Viewers, Go live, Record, Stop all, Failover; Meter dial | five Destination keys, one Track gain dial |
 
 The keys work once the plugin is [paired](#pairing). To fill in a blank key or
 dial, select it in the Stream Deck app and choose the destination or track.

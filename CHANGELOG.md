@@ -12,8 +12,9 @@ its first tagged release.
 
 - A **Stream status** action for the Stream Deck Neo's Infobar: how many
   destinations are live, and the most serious problem or the viewer total.
-- The Stream Deck plugin comes with a starter layout for the 15-key Stream Deck,
-  the Stream Deck + and the Neo. Installing it does not switch your deck to it.
+- The Stream Deck plugin comes with a starter layout for each Stream Deck of a
+  fixed size: the 15-key, Mini, XL, +, + XL, Neo, Pedal and Studio, and the
+  Corsair Galleon 100 SD. Installing it does not switch your deck to it.
   The app offers it on a first install, not on an update.
 - A destination that fails is now announced on every page of the console, with
   a mark on the browser tab. A sound and a browser notification can be turned on
