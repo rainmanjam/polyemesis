@@ -8,7 +8,7 @@ its first tagged release.
 
 ## [Unreleased]
 
-## [0.19.0] — 2026-12-25
+## [0.19.0] — 2026-12-27
 
 ### Added
 
