@@ -22,7 +22,7 @@
     "@elgato/utils": "0.7.1"
   },
   "devDependencies": {
-    "@elgato/cli": "1.10.7",
+    "@elgato/cli": "1.10.8",
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
