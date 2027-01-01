@@ -92,7 +92,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
 # internal/testenv/dockerfile_digest_pin_test.go fails a FROM without a digest.
 # To find the current digest:
 #   docker buildx imagetools inspect alpine:3.24 --format '{{json .Manifest}}' | jq -r .digest
-FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ARG VERSION=dev
 
