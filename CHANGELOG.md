@@ -51,6 +51,8 @@ its first tagged release.
   website build, for the advisories published on 2026-12-22. Neither the
   console's charts nor the website's diagrams use the affected es-toolkit
   function.
+- ws 8.23.4 in the Stream Deck plugin and the website build, for four
+  high-severity advisories.
 
 ### Fixed
 
